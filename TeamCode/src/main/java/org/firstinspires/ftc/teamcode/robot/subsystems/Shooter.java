@@ -23,10 +23,7 @@ public class Shooter extends Subsystem {
     private Turret turret;
     private Pose robotPose, goalPose;
 
-    private static final double FIELD_MID_Y = 72.0;
-
     private boolean startBool, track;
-    private boolean teleOpMode;
     private BooleanSupplier requestShot = () -> false;
     private boolean tippedHive;
     public Shooter (HardwareMap map) {
@@ -76,7 +73,6 @@ public class Shooter extends Subsystem {
         init(false);
     }
     public void init(boolean teleOp) {
-        teleOpMode = teleOp;
         state.start(teleOp ? 1 : 0);
     }
     public void start() {
@@ -115,15 +111,9 @@ public class Shooter extends Subsystem {
 
     @Override
     protected void updateCall() {
-        if (track && robotPose != null && goalPose != null
-                && (!teleOpMode || !isAcrossMidfield(robotPose.y(), goalPose.y()))) {
+        if (track && robotPose != null && goalPose != null) {
             turret.aimAt(robotPose.x(), robotPose.y(), robotPose.heading(), goalPose.x(), goalPose.y());
         }
-    }
-
-    private static boolean isAcrossMidfield(double robotY, double goalY) {
-        return (robotY > FIELD_MID_Y && goalY < FIELD_MID_Y)
-                || (robotY < FIELD_MID_Y && goalY > FIELD_MID_Y);
     }
 
     public boolean isBlockerOpen() {

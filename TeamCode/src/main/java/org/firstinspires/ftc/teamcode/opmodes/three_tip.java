@@ -194,53 +194,33 @@ class ThreeTipPaths {
     private final PoseFactory poseFactory = PoseFactory.degrees();
 
     private final Pose start = poseFactory.of(56.8511, 8, 90);
-<<<<<<< Updated upstream
     private final Pose firstflower = poseFactory.of(25.1672, 47.4051, 180);
     private final Pose firstflowerControl1 = poseFactory.of(57.0531, 45.2821, 0);
     private final Pose firstflowerintakeStart = poseFactory.of(16.1672, 47.4051, 180);
     private final Pose firstflowerintake = poseFactory.of(7.4083, 46.9793, 180);
     private final Pose secondhalfflowerout = poseFactory.of(46.5327, 116.2284, 87.9988);
-=======
-    private final Pose firstflower = poseFactory.of(20.1672, 47.4051, 180);
-    private final Pose firstflowerControl1 = poseFactory.of(57.0531, 45.2821, 0);
-    private final Pose firstflowerintakeStart = poseFactory.of(16.1672, 47.4051, 180);
-    private final Pose firstflowerintake = poseFactory.of(16.4083, 46.9793, 180);
-    private final Pose secondhalfflowerout = poseFactory.of(56.5327, 120.2284, 87.9988);
->>>>>>> Stashed changes
     private final Pose secondhalffloweroutControl1 = poseFactory.of(42.1812, 52.9989, 0);
     private final Pose secondhalffloweroutControl2 = poseFactory.of(24.4166, 107.6464, 0);
     private final Pose secondhalffloweroutControl3 = poseFactory.of(45.1301, 86.0866, 0);
-    private final Pose secondhalffloweroutSegment1Start = poseFactory.of(56.5327, 126.2284, 180);
-    private final Pose secondhalffloweroutSegment1End = poseFactory.of(56.5327, 126.2284, 90);
-    private final Pose intakesecondflowerStart = poseFactory.of(46.5327, 120.2284, 90);
-    private final Pose intakesecondflower = poseFactory.of(46.5398, 126.5004, 90);
-    private final Pose reversesecondflower = poseFactory.of(46.5136, 120.2548, 89.7929);
-    private final Pose partnerpreloadpush = poseFactory.of(14.9913, 103.4131, -96.1333);
+    private final Pose secondhalffloweroutSegment1Start = poseFactory.of(46.5327, 126.2284, 180);
+    private final Pose secondhalffloweroutSegment1End = poseFactory.of(46.5327, 126.2284, 90);
+    private final Pose intakesecondflowerStart = poseFactory.of(46.5327, 126.2284, 90);
+    private final Pose intakesecondflower = poseFactory.of(46.5398, 134.5004, 90);
+    private final Pose reversesecondflower = poseFactory.of(46.5136, 127.2548, 89.7929);
+    private final Pose partnerpreloadpush = poseFactory.of(8.9913, 103.4131, -96.1333);
     private final Pose partnerpreloadpushControl1 = poseFactory.of(12.3109, 134.3047, 0);
-<<<<<<< Updated upstream
     private final Pose partnerpreloadpushSegment1Start = poseFactory.of(8.9913, 103.4131, 90);
     private final Pose partnerpreloadpushSegment1End = poseFactory.of(8.9913, 103.4131, 180);
 /*    private final Pose firstsideStart = poseFactory.of(8.9913, 103.4131, 270);
     private final Pose firstside = poseFactory.of(56.6521, 7.8847, 180);
-=======
-    private final Pose partnerpreloadpushSegment1Start = poseFactory.of(14.9913, 103.4131, 90);
-    private final Pose partnerpreloadpushSegment1End = poseFactory.of(14.9913, 103.4131, 180);
-    private final Pose firstsideStart = poseFactory.of(14.9913, 103.4131, 270);
-    private final Pose firstside = poseFactory.of(56.6521, 14.8847, 180);
->>>>>>> Stashed changes
     private final Pose firstsideControl1 = poseFactory.of(18.4433, 43.5534, 0);
-    private final Pose gardenStart = poseFactory.of(56.6521, 14.8847, 180);
-    private final Pose garden = poseFactory.of(9.5269, 14.858, 180);
-    private final Pose gardenshoot = poseFactory.of(57.1048, 14.5297, 180);
-    private final Pose park = poseFactory.of(12.345, 96.4234, 91.3069);
+    private final Pose gardenStart = poseFactory.of(56.6521, 7.8847, 180);
+    private final Pose garden = poseFactory.of(9.5269, 7.858, 180);
+    private final Pose gardenshoot = poseFactory.of(57.1048, 7.5297, 180);
+    private final Pose park = poseFactory.of(8.345, 96.4234, 91.3069);
     private final Pose parkControl1 = poseFactory.of(9.9774, 24.8694, 0);
-<<<<<<< Updated upstream
     private final Pose parkSegment1Start = poseFactory.of(8.345, 96.4234, 180);
     private final Pose parkSegment1End = poseFactory.of(8.345, 96.4234, 135);*/
-=======
-    private final Pose parkSegment1Start = poseFactory.of(12.345, 96.4234, 180);
-    private final Pose parkSegment1End = poseFactory.of(12.345, 96.4234, 135);
->>>>>>> Stashed changes
 
     public Pose startPose() {
         return start;
