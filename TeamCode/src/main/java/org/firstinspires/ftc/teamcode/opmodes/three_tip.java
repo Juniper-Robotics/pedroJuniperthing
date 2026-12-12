@@ -1,46 +1,191 @@
 package org.firstinspires.ftc.teamcode.opmodes;
-import static com.pedropathing.api.Paths.*;
-import com.pedropathing.api.Paths;
 
+import com.pedropathing.api.Paths;
 import com.pedropathing.api.PoseFactory;
 import com.pedropathing.math.Pose;
 import com.pedropathing.paths.Path;
 import com.pedropathing.paths.interpolator.Interpolator;
-import com.qualcomm.hardware.dfrobot.HuskyLens;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
+import com.qualcomm.robotcore.util.ElapsedTime;
 
-import org.firstinspires.ftc.teamcode.juniperlib.statemachine.StateMachine;
-import org.firstinspires.ftc.teamcode.robot.subsystems.Blocker;
-import org.firstinspires.ftc.teamcode.robot.subsystems.Flywheel;
-import org.firstinspires.ftc.teamcode.robot.subsystems.Intake;
-import org.firstinspires.ftc.teamcode.robot.subsystems.Transfer;
-import org.firstinspires.ftc.teamcode.robot.subsystems.Turret;
+import org.firstinspires.ftc.teamcode.robot.Robot;
 
-@Autonomous
+@Autonomous(name = "Three Tip")
 public class three_tip extends OpMode {
+    private enum Phase { WAITING_TO_SHOOT, SHOT_REQUESTED, DRIVING, DONE }
+    private enum Collection { OFF, FLOWER, INTAKE }
 
-    private StateMachine fsm;
-    private Intake in;
-    private Transfer tr;
-    private Flywheel shooter;
-    private Turret turret;
-    private Blocker blocker;
+    private static final double PATH_TIMEOUT_SECONDS = 6.0;
+    private static final double SHOT_TIMEOUT_SECONDS = 4.0;
+
+    private final ElapsedTime phaseTimer = new ElapsedTime();
+    private Robot robot;
+    private RouteStep[] route;
+    private int stepIndex = -1;
+    private Phase phase = Phase.DONE;
+    private boolean flowerRequested;
+    private boolean intakeToggle;
+    private boolean shotRequested;
+    private boolean shotStarted;
+    private String status = "Ready";
 
     @Override
     public void init() {
+        ThreeTipPaths paths = new ThreeTipPaths();
+        try {
+            robot = new Robot(hardwareMap);
+            robot.getDrive().setPose(paths.startPose());
+            robot.switchGoal();
+            robot.bindFlowerTake(() -> flowerRequested);
+            robot.bindIntake(() -> intakeToggle);
+            robot.bindShoot(() -> shotRequested);
+            robot.init(false);
+        } catch (IllegalArgumentException e) {
+            telemetry.addData("Robot setup", e.getMessage());
+            telemetry.update();
+            requestOpModeStop();
+            return;
+        }
 
+        route = new RouteStep[] {
+                new RouteStep("Approach first flower", paths.firstflower(), Collection.OFF, false),
+                new RouteStep("Collect first flower", paths.firstflowerintake(), Collection.FLOWER, false),
+                new RouteStep("Cross to second flower and score", paths.secondhalfflowerout(), Collection.OFF, true),
+                new RouteStep("Collect second flower", paths.intakesecondflower(), Collection.FLOWER, false),
+                new RouteStep("Back out and score second flower", paths.reversesecondflower(), Collection.OFF, true),
+                new RouteStep("Push partner preload", paths.partnerpreloadpush(), Collection.OFF, false),
+                new RouteStep("Return to first side and score", paths.firstside(), Collection.OFF, true),
+                new RouteStep("Collect from garden", paths.garden(), Collection.INTAKE, false),
+                new RouteStep("Return from garden and score", paths.gardenshoot(), Collection.OFF, true),
+                new RouteStep("Park", paths.park(), Collection.OFF, false)
+        };
+        telemetry.addLine("Ready for Three Tip. Aim target: tipped hive.");
+        telemetry.update();
     }
 
-    public StateMachine createFSM() {
-        StateMachine states = new StateMachine();
-
-        return new StateMachine();
+    @Override
+    public void start() {
+        if (route != null) {
+            robot.start();
+            beginShot("Wait for flywheel before shooting preload");
+        }
     }
 
     @Override
     public void loop() {
+        if (phase == Phase.DONE) {
+            return;
+        }
 
+        robot.update();
+        intakeToggle = false;
+        shotRequested = false;
+        switch (phase) {
+            case WAITING_TO_SHOOT:
+                boolean preload = stepIndex < 0;
+                double targetRpm = robot.getShooterTargetRpm();
+                boolean flywheelReady = !preload
+                        || (targetRpm > 0 && robot.getShooterMeasuredRpm() >= targetRpm);
+                boolean mechanismsReady = robot.getState() == Robot.State.REST;
+                if (mechanismsReady && flywheelReady) {
+                    shotRequested = true;
+                    phase = Phase.SHOT_REQUESTED;
+                    phaseTimer.reset();
+                    if (preload) {
+                        status = "Shoot starting preload";
+                    }
+                } else if (phaseTimer.seconds() >= SHOT_TIMEOUT_SECONDS) {
+                    finish(mechanismsReady ? "Preload flywheel did not reach target RPM"
+                            : "Mechanisms did not return to rest");
+                }
+                break;
+            case SHOT_REQUESTED:
+                Robot.State robotState = robot.getState();
+                shotStarted |= robotState == Robot.State.SHOOTING;
+                if (shotStarted && robotState == Robot.State.REST) {
+                    startNextPath();
+                } else if (phaseTimer.seconds() >= SHOT_TIMEOUT_SECONDS) {
+                    finish("Shot timed out");
+                }
+                break;
+            case DRIVING:
+                if (!robot.getDrive().isBusy()) {
+                    RouteStep step = route[stepIndex];
+                    if (step.scoreAfter) {
+                        beginShot(step.description);
+                    } else {
+                        startNextPath();
+                    }
+                } else if (phaseTimer.seconds() >= PATH_TIMEOUT_SECONDS) {
+                    finish("Path timed out: " + route[stepIndex].description);
+                }
+                break;
+            default:
+                break;
+        }
+
+        telemetry.addData("Auto", status);
+        telemetry.addData("Robot state", robot.getState());
+        telemetry.addData("Flywheel RPM (measured / target)", "%.0f / %.0f",
+                robot.getShooterMeasuredRpm(), robot.getShooterTargetRpm());
+        telemetry.update();
+    }
+
+    private void beginShot(String description) {
+        shotStarted = false;
+        flowerRequested = false;
+        if (robot.getState() == Robot.State.INTAKING) {
+            intakeToggle = true;
+        }
+        robot.getDrive().manual(0, 0, 0);
+        phaseTimer.reset();
+        phase = Phase.WAITING_TO_SHOOT;
+        status = description;
+    }
+
+    private void startNextPath() {
+        stepIndex++;
+        if (stepIndex >= route.length) {
+            finish("Parked");
+            return;
+        }
+
+        RouteStep step = route[stepIndex];
+        flowerRequested = step.collection == Collection.FLOWER;
+        boolean intakeRunning = robot.getState() == Robot.State.INTAKING;
+        intakeToggle = intakeRunning != (step.collection == Collection.INTAKE);
+        robot.getDrive().follow(step.path);
+        phaseTimer.reset();
+        phase = Phase.DRIVING;
+        status = step.description;
+    }
+
+    private void finish(String description) {
+        phase = Phase.DONE;
+        status = description;
+        robot.stop();
+    }
+
+    @Override
+    public void stop() {
+        if (robot != null && robot.getState() != Robot.State.STOPPED) {
+            robot.stop();
+        }
+    }
+
+    private static final class RouteStep {
+        private final String description;
+        private final Path path;
+        private final Collection collection;
+        private final boolean scoreAfter;
+
+        private RouteStep(String description, Path path, Collection collection, boolean scoreAfter) {
+            this.description = description;
+            this.path = path;
+            this.collection = collection;
+            this.scoreAfter = scoreAfter;
+        }
     }
 }
 
@@ -77,6 +222,10 @@ class ThreeTipPaths {
     private final Pose parkSegment1Start = poseFactory.of(8.345, 96.4234, 180);
     private final Pose parkSegment1End = poseFactory.of(8.345, 96.4234, 135);
 
+    public Pose startPose() {
+        return start;
+    } //shoot before leaving start pose
+
     public Path firstflower() {
         return Paths.curve(start, firstflowerControl1, firstflower).linear(start, firstflower);
     }
@@ -85,7 +234,7 @@ class ThreeTipPaths {
         return Paths.line(firstflowerintakeStart, firstflowerintake).linear(firstflowerintakeStart, firstflowerintake);
     }
 
-    public Path secondhalfflowerout() {
+    public Path secondhalfflowerout() { // shoot after this, wait for that shot and then only go into the next path
         return Paths.curve(firstflowerintake, secondhalffloweroutControl1, secondhalffloweroutControl2, secondhalffloweroutControl3, secondhalfflowerout).heading(Interpolator.piecewise().until(0.3486, Interpolator.linear(secondhalffloweroutSegment1Start, secondhalffloweroutSegment1End)).until(1, Interpolator.tangent));
     }
 
@@ -93,7 +242,7 @@ class ThreeTipPaths {
         return Paths.line(intakesecondflowerStart, intakesecondflower).linear(intakesecondflowerStart, intakesecondflower);
     }
 
-    public Path reversesecondflower() {
+    public Path reversesecondflower() { // shoot after this, wait for the shot then only go into next one
         return Paths.line(intakesecondflower, reversesecondflower).reverseTangent();
     }
 
@@ -101,7 +250,7 @@ class ThreeTipPaths {
         return Paths.curve(reversesecondflower, partnerpreloadpushControl1, partnerpreloadpush).heading(Interpolator.piecewise().until(0.3204, Interpolator.linear(partnerpreloadpushSegment1Start, partnerpreloadpushSegment1End)).until(1, Interpolator.tangent));
     }
 
-    public Path firstside() {
+    public Path firstside() { // shoot after this,
         return Paths.curve(firstsideStart, firstsideControl1, firstside).linear(firstsideStart, firstside);
     }
 
@@ -111,7 +260,7 @@ class ThreeTipPaths {
 
     public Path gardenshoot() {
         return Paths.line(garden, gardenshoot).constant(gardenshoot);
-    }
+    } //shoot after this
 
     public Path park() {
         return Paths.curve(gardenshoot, parkControl1, park).heading(Interpolator.piecewise().until(0.0951, Interpolator.linear(parkSegment1Start, parkSegment1End)).until(1, Interpolator.tangent));

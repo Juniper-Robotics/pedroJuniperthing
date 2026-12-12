@@ -7,6 +7,7 @@ import com.qualcomm.robotcore.util.ElapsedTime;
 
 import org.firstinspires.ftc.teamcode.pedro.Constants;
 import org.firstinspires.ftc.teamcode.robot.RobotConstants.shooting;
+import org.firstinspires.ftc.teamcode.robot.RobotConstants.teleOp;
 import org.firstinspires.ftc.teamcode.robot.subsystems.Intake;
 import org.firstinspires.ftc.teamcode.robot.subsystems.Shooter;
 import org.firstinspires.ftc.teamcode.robot.subsystems.Transfer;
@@ -16,7 +17,7 @@ import java.util.function.BooleanSupplier;
 public class Robot {
     public enum State {
         WAITING_FOR_START, REST, INTAKING, FLOWERTAKE, REJECT,
-        TIMED_PREP, MANUAL_PREP, SHOOTING, STOPPED
+        TIMED_PREP, MANUAL_PREP, OPENING_BLOCKER, SHOOTING, STOPPED
     }
 
     private final Intake intake;
@@ -24,6 +25,10 @@ public class Robot {
     private final Shooter shooter;
     private final Follower drive;
     private final ElapsedTime phaseTimer = new ElapsedTime();
+    private double transferCurrentAmps;
+    private boolean collectionCutoff;
+    private boolean teleOpMode;
+    private boolean ballsStaged;
 
     private final Button reject = new Button();
     private final Button intakeRequest = new Button();
@@ -31,6 +36,7 @@ public class Robot {
     private final Button prep = new Button();
     private final Button shoot = new Button();
     private final Button switchGoal = new Button();
+    private final Button cornerReloc = new Button();
     private final Button offsetUp = new Button();
     private final Button offsetDown = new Button();
     private final Button offsetLeft = new Button();
@@ -39,6 +45,7 @@ public class Robot {
     private State state = State.WAITING_FOR_START;
     private boolean initialized;
     private boolean ptoTimerStarted;
+    private boolean blockerTimerStarted;
     private boolean manualShotRequested;
     private boolean returnToFlower;
     private boolean secondGoal;
@@ -51,9 +58,10 @@ public class Robot {
         shooter = new Shooter(map);
         drive = Constants.create(map);
 
-        intake.bindIntake(() -> state == State.INTAKING);
-        intake.bindFlower(() -> state == State.FLOWERTAKE
-                || (returnToFlower && (isPreparing() || state == State.SHOOTING)));
+        intake.bindIntake(() -> state == State.INTAKING && transfer.isPTODisengaged());
+        intake.bindStagedPivot(() -> teleOpMode && ballsStaged);
+        intake.bindFlower(() -> (state == State.FLOWERTAKE && transfer.isPTODisengaged())
+                || (returnToFlower && wantsPto()));
         intake.bindReject(() -> state == State.REJECT);
         intake.bindPTO(this::wantsPto);
         intake.bindShoot(() -> state == State.SHOOTING);
@@ -63,11 +71,11 @@ public class Robot {
         transfer.bindPTO(this::wantsPto);
         transfer.bindShoot(() -> state == State.SHOOTING);
 
-        shooter.bindPrep(this::isPreparing);
-        shooter.bindShoot(() -> state == State.SHOOTING);
+        shooter.bindShoot(() -> state == State.OPENING_BLOCKER || state == State.SHOOTING);
     }
 
     public void init(boolean teleOp) {
+        teleOpMode = teleOp;
         intake.init(teleOp);
         transfer.init(teleOp);
         shooter.init(teleOp);
@@ -92,15 +100,21 @@ public class Robot {
 
         drive.update();
         readControls();
+        updateCollectionCutoff();
         advanceState();
-        shooter.updatePoses(drive.pose(), getGoalPose());
+        shooter.updatePoses(drive.pose(), getGoalPose(), secondGoal);
         shooter.update();
-        intake.update();
         transfer.update();
+        intake.update();
     }
 
     public void stop() {
+        boolean canceledBeforeTeleOpStart = teleOpMode && state == State.WAITING_FOR_START;
         state = State.STOPPED;
+        if (canceledBeforeTeleOpStart) {
+            return;
+        }
+
         intake.stop();
         transfer.stop();
         shooter.stop();
@@ -116,13 +130,34 @@ public class Robot {
         return drive;
     }
 
+    public double getTransferCurrentAmps() {
+        return transferCurrentAmps;
+    }
+
+    public boolean isCollectionCutoff() {
+        return collectionCutoff;
+    }
+
     public String getTransferState() {
         return transfer.currentState();
     }
 
+    public double getShooterTargetRpm() {
+        return shooter.getTargetRpm();
+    }
+
+    public double getShooterMeasuredRpm() {
+        return shooter.getMeasuredRpm();
+    }
+
+    public double getTurretPosition() {
+        return shooter.getTurretPosition();
+    }
+
     public Pose getGoalPose() {
-        double goalX = secondGoal ? shooting.SECOND_GOAL_X : shooting.FIRST_GOAL_X;
-        return new Pose(goalX + offsetX, shooting.GOAL_Y + offsetY);
+        double goalX = secondGoal ? shooting.TIPPED_HIVE_X : shooting.FIRST_GOAL_X;
+        double goalY = secondGoal ? shooting.TIPPED_HIVE_Y : shooting.FIRST_GOAL_Y;
+        return new Pose(goalX + offsetX, goalY + offsetY);
     }
 
     public void bindReject(BooleanSupplier input) { reject.input = input; }
@@ -131,6 +166,7 @@ public class Robot {
     public void bindPrepShot(BooleanSupplier input) { prep.input = input; }
     public void bindShoot(BooleanSupplier input) { shoot.input = input; }
     public void bindSwitchGoal(BooleanSupplier input) { switchGoal.input = input; }
+    public void bindCornerReloc(BooleanSupplier input) { cornerReloc.input = input; }
     public void bindOffsetUp(BooleanSupplier input) { offsetUp.input = input; }
     public void bindOffsetDown(BooleanSupplier input) { offsetDown.input = input; }
     public void bindOffsetLeft(BooleanSupplier input) { offsetLeft.input = input; }
@@ -142,6 +178,12 @@ public class Robot {
     public void moveOffsetLeft() { offsetX -= shooting.OFFSET_STEP; }
     public void moveOffsetRight() { offsetX += shooting.OFFSET_STEP; }
 
+    /** Reset the pose to the configured field corner. */
+    public void relocalizeAtCorner() {
+        drive.setPose(new Pose(teleOp.CORNER_X, teleOp.CORNER_Y,
+                Math.toRadians(teleOp.CORNER_HEADING_DEGREES)));
+    }
+
     private void readControls() {
         reject.sample();
         intakeRequest.sample();
@@ -150,10 +192,24 @@ public class Robot {
         shoot.sample();
 
         if (switchGoal.sample()) switchGoal();
+        if (cornerReloc.sample()) relocalizeAtCorner();
         if (offsetUp.sample()) moveOffsetUp();
         if (offsetDown.sample()) moveOffsetDown();
         if (offsetLeft.sample()) moveOffsetLeft();
         if (offsetRight.sample()) moveOffsetRight();
+    }
+
+    private void updateCollectionCutoff() {
+        transferCurrentAmps = transfer.getCurrentAmps();
+        boolean collecting = state == State.INTAKING || state == State.FLOWERTAKE;
+        boolean collectionRequested = intakeRequest.held || flower.held;
+        boolean overCurrent = transferCurrentAmps > RobotConstants.transfer.CURRENT_ALERT_AMPS;
+        if (overCurrent && (collecting || (state == State.REST && collectionRequested))) {
+            collectionCutoff = true;
+            ballsStaged = true;
+        } else if (!overCurrent && !collectionRequested && !collecting) {
+            collectionCutoff = false;
+        }
     }
 
     private void advanceState() {
@@ -165,17 +221,19 @@ public class Robot {
                     beginPrep(State.MANUAL_PREP);
                 } else if (reject.held) {
                     transitionTo(State.REJECT);
-                } else if (intakeRequest.held) {
+                } else if (!collectionCutoff && intakeRequest.pressed) {
                     transitionTo(State.INTAKING);
-                } else if (flower.held) {
+                } else if (!collectionCutoff && flower.held) {
                     transitionTo(State.FLOWERTAKE);
                 }
                 break;
             case INTAKING:
-                if (!intakeRequest.held) transitionTo(State.REST);
+                if (collectionCutoff || intakeRequest.pressed) transitionTo(State.REST);
                 break;
             case FLOWERTAKE:
-                if (shoot.pressed) {
+                if (collectionCutoff) {
+                    transitionTo(State.REST);
+                } else if (shoot.pressed) {
                     beginPrep(State.TIMED_PREP);
                 } else if (prep.pressed) {
                     beginPrep(State.MANUAL_PREP);
@@ -192,13 +250,27 @@ public class Robot {
                     break;
                 }
                 manualShotRequested |= shoot.pressed;
-                if (ptoReady() && manualShotRequested) transitionTo(State.SHOOTING);
+                if (ptoReady() && manualShotRequested) beginOpeningBlocker();
                 break;
             case TIMED_PREP:
-                if (ptoReady()) transitionTo(State.SHOOTING);
+                if (ptoReady()) beginOpeningBlocker();
+                break;
+            case OPENING_BLOCKER:
+                if (shooter.isBlockerOpen()) {
+                    if (!blockerTimerStarted) {
+                        blockerTimerStarted = true;
+                        phaseTimer.reset();
+                    }
+                    if (phaseTimer.milliseconds() >= shooting.BLOCKER_OPEN_DELAY_MS) {
+                        transitionTo(State.SHOOTING);
+                    }
+                }
                 break;
             case SHOOTING:
-                if (phaseTimer.milliseconds() >= shooting.SHOOT_MS) finishShot();
+                if (phaseTimer.milliseconds() >= shooting.SHOOT_MS) {
+                    ballsStaged = false;
+                    finishShot();
+                }
                 break;
             default:
                 break;
@@ -223,6 +295,11 @@ public class Robot {
         return phaseTimer.milliseconds() >= shooting.PREP_MS;
     }
 
+    private void beginOpeningBlocker() {
+        blockerTimerStarted = false;
+        transitionTo(State.OPENING_BLOCKER);
+    }
+
     private void finishShot() {
         transitionTo(returnToFlower && flower.held ? State.FLOWERTAKE : State.REST);
         returnToFlower = false;
@@ -233,10 +310,13 @@ public class Robot {
     }
 
     private boolean wantsPto() {
-        return isPreparing() || state == State.SHOOTING;
+        return isPreparing() || state == State.OPENING_BLOCKER || state == State.SHOOTING;
     }
 
     private void transitionTo(State next) {
+        if (next == State.INTAKING || next == State.FLOWERTAKE || next == State.REJECT) {
+            ballsStaged = false;
+        }
         state = next;
         phaseTimer.reset();
     }

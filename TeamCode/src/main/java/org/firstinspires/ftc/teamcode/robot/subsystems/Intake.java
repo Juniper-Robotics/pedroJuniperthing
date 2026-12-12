@@ -22,6 +22,7 @@ public class Intake extends Subsystem {
     private IntakeMotor motor;
 
     private boolean startBool;
+    private BooleanSupplier requestStagedPivot = () -> false;
     private BooleanSupplier requestIntake, requestFlower, requestReject, requestPTO, requestShoot;
     public Intake (HardwareMap map) {
         super("intake", new ArrayList<>());
@@ -53,7 +54,9 @@ public class Intake extends Subsystem {
             motor.setPower(0);
         });
         BaseState wait = new BaseState("WAITING FOR START");
-        BaseState neutral = new BaseState("NEUTRAL").setEntry(this::neutralPosition);
+        BaseState neutral = new BaseState("NEUTRAL")
+                .setEntry(this::neutralPosition)
+                .setDuring(this::updateNeutralPivot);
         BaseState intaking = new BaseState("INTAKING").setEntry(() -> {
             pivot.setState(Pivot.STATE.DOWN);
             flower.setState(Flowertake.STATE.INTAKING);
@@ -68,11 +71,8 @@ public class Intake extends Subsystem {
             neutralPosition();
             motor.setPower(-RobotConstants.intake.motor.INTAKE_SPEED);
         });
-        BaseState prep = new BaseState("PTO PREP").setEntry(() -> {
-            pivot.setState(Pivot.STATE.UP);
-            prepareFlowerForShot();
-        });
-        BaseState flowerPrep = new BaseState("PTO FLOWER").setEntry(this::prepareFlowerForShot);
+        BaseState prep = new BaseState("PTO PREP").setEntry(this::prepareForShot);
+        BaseState flowerPrep = new BaseState("PTO FLOWER").setEntry(this::prepareForShot);
         BaseState shooting = new BaseState("SHOOTING")
                 .setEntry(() -> motor.setPower(RobotConstants.intake.motor.SHOOTING_SPEED));
 
@@ -113,13 +113,21 @@ public class Intake extends Subsystem {
         return states;
     }
 
-    private void prepareFlowerForShot() {
+    private void prepareForShot() {
         motor.setPower(0);
+        pivot.setState(Pivot.STATE.SHOOTING);
         flower.setState(Flowertake.STATE.SHOOTING);
     }
 
+    private void updateNeutralPivot() {
+        Pivot.STATE position = requestStagedPivot.getAsBoolean() ? Pivot.STATE.SHOOTING : Pivot.STATE.UP;
+        if (pivot.getState() != position) {
+            pivot.setState(position);
+        }
+    }
+
     private void neutralPosition() {
-        pivot.setState(Pivot.STATE.UP);
+        updateNeutralPivot();
         flower.setState(Flowertake.STATE.UP);
         motor.setPower(0);
     }
@@ -157,6 +165,10 @@ public class Intake extends Subsystem {
     }
 
     // FLAGS
+    public void bindStagedPivot(BooleanSupplier request) {
+        requestStagedPivot = request;
+    }
+
     public void bindIntake(BooleanSupplier f) {
         requestIntake = f;
     }

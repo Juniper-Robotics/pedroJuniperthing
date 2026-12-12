@@ -28,7 +28,6 @@ public class Transfer extends Subsystem {
     private BooleanSupplier requestShoot = () -> false;
     private BooleanSupplier requestReject = () -> false;
     private BooleanSupplier requestIntake = () -> false;
-    private boolean intakeTripped;
     public Transfer (HardwareMap map) {
         super("transfer", new ArrayList<>());
 
@@ -54,8 +53,10 @@ public class Transfer extends Subsystem {
             pto.setState(PTO.STATE.DISENGAGED);
             motor.setPower(RobotConstants.transfer.NEUTRAL_POWER);
         });
-        BaseState intaking = new BaseState("INTAKING")
-                .setEntry(() -> motor.setPower(RobotConstants.transfer.INTAKE_POWER));
+        BaseState intaking = new BaseState("INTAKING").setEntry(() -> {
+            pto.setState(PTO.STATE.DISENGAGED);
+            motor.setPower(RobotConstants.transfer.INTAKE_POWER);
+        });
         BaseState reject = new BaseState("REJECT")
                 .setEntry(() -> motor.setPower(RobotConstants.transfer.REJECT_POWER));
         BaseState prep = new BaseState("ENGAGE PTO").setEntry(() -> {
@@ -75,13 +76,9 @@ public class Transfer extends Subsystem {
         neutral.addTransition(new Transition(() -> requestPTO.getAsBoolean(), prep));
         neutral.addTransition(new Transition(() -> requestReject.getAsBoolean(), reject));
         neutral.addTransition(new Transition(
-                () -> requestIntake.getAsBoolean() && !intakeTripped, intaking));
-        intaking.addTransition(new Transition(() -> {
-            if (motor.aboveCurrentAlert()) {
-                intakeTripped = true;
-            }
-            return intakeTripped || !requestIntake.getAsBoolean();
-        }, neutral));
+                () -> requestIntake.getAsBoolean() && !motor.aboveCurrentAlert(), intaking));
+        intaking.addTransition(new Transition(
+                () -> !requestIntake.getAsBoolean() || motor.aboveCurrentAlert(), neutral));
         reject.addTransition(new Transition(() -> !requestReject.getAsBoolean(), neutral));
         prep.addTransition(new Transition(() -> requestShoot.getAsBoolean(), shooting));
         prep.addTransition(new Transition(() -> !requestPTO.getAsBoolean(), neutral));
@@ -110,9 +107,6 @@ public class Transfer extends Subsystem {
 
     @Override
     public void update() {
-        if (!requestIntake.getAsBoolean()) {
-            intakeTripped = false;
-        }
         state.run();
         super.update();
     }
@@ -123,6 +117,10 @@ public class Transfer extends Subsystem {
 
     public void bindIntake(BooleanSupplier request) {
         requestIntake = request;
+    }
+
+    public double getCurrentAmps() {
+        return motor.getCurrentAmps();
     }
 
     public String currentState() {
@@ -161,6 +159,10 @@ public class Transfer extends Subsystem {
     }
 
     // STATE FLAGS
+    public boolean isPTODisengaged() {
+        return pto.getState() == PTO.STATE.DISENGAGED;
+    }
+
     public boolean isPTOEngaged() {
         return pto.getState() == PTO.STATE.ENGAGED;
     }
@@ -188,6 +190,10 @@ class TransferMotor extends Feature {
 
     public void setPower(double n) {
         m.setPower(Utils.minMaxClip(n, -1, 1));
+    }
+
+    public double getCurrentAmps() {
+        return m.getCurrent();
     }
 
     public boolean aboveCurrentAlert() {

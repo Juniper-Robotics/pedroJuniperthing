@@ -12,7 +12,8 @@ public class Pivot extends Feature {
     public enum STATE {
         UP(RobotConstants.intake.pivot.LEFT_UP, RobotConstants.intake.pivot.RIGHT_UP),
         DOWN(RobotConstants.intake.pivot.LEFT_DOWN, RobotConstants.intake.pivot.RIGHT_DOWN),
-        INIT(RobotConstants.intake.pivot.LEFT_UP, RobotConstants.intake.pivot.RIGHT_UP);
+        INIT(RobotConstants.intake.pivot.LEFT_UP, RobotConstants.intake.pivot.RIGHT_UP),
+        SHOOTING(RobotConstants.intake.pivot.LEFT_SHOOTING, RobotConstants.intake.pivot.RIGHT_SHOOTING);
 
         private final double leftPosition;
         private final double rightPosition;
@@ -43,7 +44,8 @@ public class Pivot extends Feature {
         super("pivot", new ArrayList<>());
 
         RobotConstants.requireServoCalibration("pivot", STATE.UP.leftPosition, STATE.UP.rightPosition,
-                STATE.DOWN.leftPosition, STATE.DOWN.rightPosition);
+                STATE.DOWN.leftPosition, STATE.DOWN.rightPosition,
+                STATE.SHOOTING.leftPosition, STATE.SHOOTING.rightPosition);
         left = map.get(Servo.class, RobotConstants.intake.pivot.LEFT_SERVO);
         right = map.get(Servo.class, RobotConstants.intake.pivot.RIGHT_SERVO);
     }

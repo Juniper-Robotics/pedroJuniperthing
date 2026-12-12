@@ -25,6 +25,7 @@ public class RobotTeleOp extends OpMode {
         robot.getDrive().setPose(new Pose(teleOp.START_X, teleOp.START_Y,
                 Math.toRadians(teleOp.START_HEADING_DEGREES)));
         robot.bindIntake(() -> gamepad1.right_bumper);
+        robot.bindCornerReloc(() -> gamepad1.back);
         robot.bindFlowerTake(() -> gamepad1.x);
         robot.bindReject(() -> gamepad1.b);
         robot.bindShoot(() -> gamepad1.y);
@@ -36,7 +37,10 @@ public class RobotTeleOp extends OpMode {
         robot.bindOffsetRight(() -> gamepad2.dpad_right);
         robot.init(true);
 
-        telemetry.addLine("G1: Hold RB intake, X flower, B reject. Press Y to shoot.");
+        telemetry.addLine("G1: Left stick drives, right stick turns. RB toggles intake.");
+        telemetry.addLine("G1: Hold X for flower or B for reject. Y shoots with auto-aim.");
+        telemetry.addData("G1 Back resets pose", "(%.0f, %.0f) in at %.0f degrees",
+                teleOp.CORNER_X, teleOp.CORNER_Y, teleOp.CORNER_HEADING_DEGREES);
         telemetry.addLine("G2: RB manual prep, Y switch goal, D-pad adjust aim.");
         telemetry.update();
     }
@@ -57,8 +61,20 @@ public class RobotTeleOp extends OpMode {
         robot.update();
         telemetry.addData("Robot", robot.getState());
         telemetry.addData("Transfer", robot.getTransferState());
+        telemetry.addData("Transfer current (A)", "%.2f", robot.getTransferCurrentAmps());
+        if (robot.isCollectionCutoff()) {
+            telemetry.addLine("Transfer overcurrent. Release RB and X to reset.");
+        }
+        Pose pose = robot.getDrive().pose();
         Pose goal = robot.getGoalPose();
+        telemetry.addData("Robot pose", "(%.2f, %.2f), %.1f deg",
+                pose.x(), pose.y(), Math.toDegrees(pose.heading()));
         telemetry.addData("Aim target", "(%.2f, %.2f)", goal.x(), goal.y());
+        telemetry.addData("Goal distance (in)", "%.1f",
+                Math.hypot(goal.x() - pose.x(), goal.y() - pose.y()));
+        telemetry.addData("Turret command", "%.3f", robot.getTurretPosition());
+        telemetry.addData("Flywheel RPM (measured / target)", "%.0f / %.0f",
+                robot.getShooterMeasuredRpm(), robot.getShooterTargetRpm());
         telemetry.update();
     }
 

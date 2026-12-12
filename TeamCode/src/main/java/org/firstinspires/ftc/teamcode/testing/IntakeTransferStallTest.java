@@ -9,6 +9,7 @@ import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 
 import org.firstinspires.ftc.robotcore.external.navigation.CurrentUnit;
+import org.firstinspires.ftc.teamcode.robot.RobotConstants;
 import org.firstinspires.ftc.teamcode.robot.subsystems.Blocker;
 
 @Config
@@ -16,7 +17,7 @@ import org.firstinspires.ftc.teamcode.robot.subsystems.Blocker;
 public class IntakeTransferStallTest extends LinearOpMode {
     public static double intakePower = 0.4;
     public static double transferPower = 0.4;
-    private static final double TRANSFER_CUTOFF_AMPS = 8.0;
+    private static final double TRANSFER_CUTOFF_AMPS = RobotConstants.transfer.CURRENT_ALERT_AMPS;
 
     @Override
     public void runOpMode() throws InterruptedException {
@@ -57,7 +58,8 @@ public class IntakeTransferStallTest extends LinearOpMode {
 
                 telemetry.addData("Transfer current (A)", "%.2f", transferAmps);
                 if (cutoff) {
-                    telemetry.addLine("Transfer exceeded 5 A. Release RB and X to reset.");
+                    telemetry.addData("Trip", "Transfer exceeded %.1f A. Release RB and X to reset.",
+                            TRANSFER_CUTOFF_AMPS);
                 }
                 telemetry.addData("Blocker", blocker.getState());
                 telemetry.update();

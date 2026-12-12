@@ -9,6 +9,7 @@ import org.firstinspires.ftc.teamcode.juniperlib.statemachine.Transition;
 import org.firstinspires.ftc.teamcode.juniperlib.templates.Subsystem;
 
 import org.firstinspires.ftc.teamcode.robot.RobotConstants.shooting;
+import org.firstinspires.ftc.teamcode.robot.RobotConstants.teleOp;
 
 import java.util.ArrayList;
 import java.util.function.BooleanSupplier;
@@ -24,7 +25,7 @@ public class Shooter extends Subsystem {
 
     private boolean startBool, track;
     private BooleanSupplier requestShot = () -> false;
-    private BooleanSupplier requestPrep = () -> false;
+    private boolean tippedHive;
     public Shooter (HardwareMap map) {
         super("shooter", new ArrayList<>());
 
@@ -81,9 +82,31 @@ public class Shooter extends Subsystem {
     @Override
     public void update() {
         state.run();
-        flywheel.setTarget(requestPrep.getAsBoolean() || requestShot.getAsBoolean()
-                ? shooting.FLYWHEEL_RPM : 0);
+        flywheel.setTarget(startBool ? calculateTargetRpm() : 0);
         super.update();
+    }
+
+    private double calculateTargetRpm() {
+        if (robotPose == null || goalPose == null) {
+            return shooting.FALLBACK_FLYWHEEL_RPM;
+        }
+
+        // Driver trim moves the turret aim point, while RPM uses the calibrated physical goal.
+        double sampleX = robotPose.x();
+        double sampleY = robotPose.y();
+        if (tippedHive) {
+            sampleX += shooting.FIRST_GOAL_X - shooting.TIPPED_HIVE_X;
+            sampleY += shooting.FIRST_GOAL_Y - shooting.TIPPED_HIVE_Y;
+        }
+        double baseRpm = shooting.lookupFlywheelRpm(sampleX, sampleY);
+        double cornerDistance = Math.hypot(robotPose.x() - teleOp.CORNER_X,
+                robotPose.y() - teleOp.CORNER_Y);
+        if (!Double.isFinite(cornerDistance)) {
+            return baseRpm;
+        }
+
+        double boostFraction = Math.max(0.0, 1.0 - cornerDistance / shooting.CORNER_SHOT_BOOST_RADIUS_IN);
+        return baseRpm + shooting.CORNER_SHOT_RPM_BOOST * boostFraction;
     }
 
     @Override
@@ -93,11 +116,24 @@ public class Shooter extends Subsystem {
         }
     }
 
-    public void bindPrep(BooleanSupplier request) {
-        requestPrep = request;
+    public boolean isBlockerOpen() {
+        return blocker.getState() == Blocker.STATE.DISENGAGED;
+    }
+
+    public double getTargetRpm() {
+        return flywheel.getTargetVelocity();
+    }
+
+    public double getMeasuredRpm() {
+        return flywheel.getCurrentVelocity();
+    }
+
+    public double getTurretPosition() {
+        return turret.getPosition();
     }
 
     public void stop() {
+        startBool = false;
         flywheel.stop();
         blocker.setState(Blocker.STATE.ENGAGED);
     }
@@ -130,6 +166,11 @@ public class Shooter extends Subsystem {
     public void updatePoses(Pose r, Pose g) {
         this.robotPose = r;
         this.goalPose = g;
+    }
+
+    public void updatePoses(Pose r, Pose g, boolean tippedHive) {
+        updatePoses(r, g);
+        this.tippedHive = tippedHive;
     }
     public void updateRPose(Pose r) {
         updatePoses(r, goalPose);
