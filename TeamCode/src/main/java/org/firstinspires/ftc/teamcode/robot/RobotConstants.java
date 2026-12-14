@@ -28,7 +28,7 @@ public class RobotConstants {
             public static final double UP = .88;
             public static final double INIT = 0;
             public static final double INTAKING = 0;
-            public static final double ENGAGED = 0;
+            public static final double ENGAGED = .57;
             public static final double SHOOTING = 0;
         }
 
