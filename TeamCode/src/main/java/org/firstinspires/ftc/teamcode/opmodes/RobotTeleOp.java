@@ -6,6 +6,7 @@ import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 
 import org.firstinspires.ftc.teamcode.robot.Robot;
 import org.firstinspires.ftc.teamcode.robot.RobotConstants.teleOp;
+import org.firstinspires.ftc.teamcode.robot.RobotConstants.transfer;
 
 @TeleOp(name = "Robot TeleOp")
 public class RobotTeleOp extends OpMode {
@@ -38,10 +39,11 @@ public class RobotTeleOp extends OpMode {
         robot.init(true);
 
         telemetry.addLine("G1: Left stick drives, right stick turns. RB toggles intake.");
-        telemetry.addLine("G1: Hold X for flower or B for reject. Y shoots with auto-aim.");
+        telemetry.addLine("G1: Hold X for flower or B for reject. Y shoots.");
         telemetry.addData("G1 Back resets pose", "(%.0f, %.0f) in at %.0f degrees",
                 teleOp.CORNER_X, teleOp.CORNER_Y, teleOp.CORNER_HEADING_DEGREES);
-        telemetry.addLine("G2: RB manual prep, Y switch goal, D-pad adjust aim.");
+        telemetry.addLine("G2: RB manual prep, Y switches goal, D-pad adjusts aim.");
+        telemetry.addLine("Turret tracks from the outer side of the selected goal.");
         telemetry.update();
     }
 
@@ -61,7 +63,11 @@ public class RobotTeleOp extends OpMode {
         robot.update();
         telemetry.addData("Robot", robot.getState());
         telemetry.addData("Transfer", robot.getTransferState());
-        telemetry.addData("Transfer current (A)", "%.2f", robot.getTransferCurrentAmps());
+        telemetry.addData("Transfer current (A)", "%.2f live / %.2f collection peak",
+                robot.getTransferCurrentAmps(), robot.getPeakCollectionCurrentAmps());
+        telemetry.addData("Transfer current limit (A)", "%.1f", transfer.CURRENT_ALERT_AMPS);
+        telemetry.addData("Transfer overcurrent", robot.isTransferOverCurrent() ? "Active" : "Clear");
+        telemetry.addData("Intake cutoff", robot.isCollectionCutoff() ? "Tripped" : "Ready");
         if (robot.isCollectionCutoff()) {
             telemetry.addLine("Transfer overcurrent. Release RB and X to reset.");
         }
@@ -69,7 +75,7 @@ public class RobotTeleOp extends OpMode {
         Pose goal = robot.getGoalPose();
         telemetry.addData("Robot pose", "(%.2f, %.2f), %.1f deg",
                 pose.x(), pose.y(), Math.toDegrees(pose.heading()));
-        telemetry.addData("Aim target", "(%.2f, %.2f)", goal.x(), goal.y());
+        telemetry.addData("Selected goal", "(%.2f, %.2f)", goal.x(), goal.y());
         telemetry.addData("Goal distance (in)", "%.1f",
                 Math.hypot(goal.x() - pose.x(), goal.y() - pose.y()));
         telemetry.addData("Turret command", "%.3f", robot.getTurretPosition());

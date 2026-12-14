@@ -25,7 +25,7 @@ public class Robot {
     private final Shooter shooter;
     private final Follower drive;
     private final ElapsedTime phaseTimer = new ElapsedTime();
-    private double transferCurrentAmps;
+    private double peakCollectionCurrentAmps;
     private boolean collectionCutoff;
     private boolean teleOpMode;
     private boolean ballsStaged;
@@ -35,6 +35,7 @@ public class Robot {
     private final Button flower = new Button();
     private final Button prep = new Button();
     private final Button shoot = new Button();
+    private BooleanSupplier shotSpeedReady = () -> true;
     private final Button switchGoal = new Button();
     private final Button cornerReloc = new Button();
     private final Button offsetUp = new Button();
@@ -131,7 +132,15 @@ public class Robot {
     }
 
     public double getTransferCurrentAmps() {
-        return transferCurrentAmps;
+        return transfer.getCurrentAmps();
+    }
+
+    public double getPeakCollectionCurrentAmps() {
+        return peakCollectionCurrentAmps;
+    }
+
+    public boolean isTransferOverCurrent() {
+        return transfer.isOverCurrent();
     }
 
     public boolean isCollectionCutoff() {
@@ -165,6 +174,7 @@ public class Robot {
     public void bindFlowerTake(BooleanSupplier input) { flower.input = input; }
     public void bindPrepShot(BooleanSupplier input) { prep.input = input; }
     public void bindShoot(BooleanSupplier input) { shoot.input = input; }
+    public void bindShotSpeedReady(BooleanSupplier input) { shotSpeedReady = input; }
     public void bindSwitchGoal(BooleanSupplier input) { switchGoal.input = input; }
     public void bindCornerReloc(BooleanSupplier input) { cornerReloc.input = input; }
     public void bindOffsetUp(BooleanSupplier input) { offsetUp.input = input; }
@@ -200,10 +210,13 @@ public class Robot {
     }
 
     private void updateCollectionCutoff() {
-        transferCurrentAmps = transfer.getCurrentAmps();
+        transfer.sampleCurrent();
         boolean collecting = state == State.INTAKING || state == State.FLOWERTAKE;
         boolean collectionRequested = intakeRequest.held || flower.held;
-        boolean overCurrent = transferCurrentAmps > RobotConstants.transfer.CURRENT_ALERT_AMPS;
+        if (collecting || (state == State.REST && collectionRequested)) {
+            peakCollectionCurrentAmps = Math.max(peakCollectionCurrentAmps, transfer.getCurrentAmps());
+        }
+        boolean overCurrent = transfer.isOverCurrent();
         if (overCurrent && (collecting || (state == State.REST && collectionRequested))) {
             collectionCutoff = true;
             ballsStaged = true;
@@ -261,7 +274,8 @@ public class Robot {
                         blockerTimerStarted = true;
                         phaseTimer.reset();
                     }
-                    if (phaseTimer.milliseconds() >= shooting.BLOCKER_OPEN_DELAY_MS) {
+                    if (phaseTimer.milliseconds() >= shooting.BLOCKER_OPEN_DELAY_MS
+                            && shotSpeedReady.getAsBoolean()) {
                         transitionTo(State.SHOOTING);
                     }
                 }

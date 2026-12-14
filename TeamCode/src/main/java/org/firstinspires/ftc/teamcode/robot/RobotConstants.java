@@ -27,7 +27,7 @@ public class RobotConstants {
             public static final String SERVO = "flowertake";
             public static final double UP = .88;
             public static final double INIT = 0;
-            public static final double INTAKING = 0;
+            public static final double INTAKING = .58;
             public static final double ENGAGED = 0;
             public static final double SHOOTING = 0;
         }
@@ -49,6 +49,7 @@ public class RobotConstants {
     }
 
     public static final class teleOp {
+        public static final double TURRET_GOAL_SIDE_SPLIT_Y = 80.0;
         public static final double CORNER_X = 8.0;
         public static final double CORNER_Y = 8.0;
         public static final double CORNER_HEADING_DEGREES = 90.0;
@@ -79,6 +80,12 @@ public class RobotConstants {
                 {112.24, 7.64, 3100.0},
                 {121.89, 7.80, 3200.0}
         };
+        // Least-squares curvature and Y slope from the eight calibration samples.
+        private static final double RPM_PER_X_INCH_SQUARED = 0.12082889;
+        private static final double RPM_PER_Y_INCH = -2.51121618;
+        private static final double MIN_CALIBRATED_Y = 2.68;
+        private static final double MAX_CALIBRATED_Y = 13.58;
+
         public static final double FLYWHEEL_GEAR_RATIO = 29.0 / 45.0;
         public static final long PREP_MS = 500;
         public static final long BLOCKER_OPEN_DELAY_MS = 100;
@@ -89,37 +96,38 @@ public class RobotConstants {
         public static final double TIPPED_HIVE_Y = 86.33;
         public static final double OFFSET_STEP = 0.5;
 
-        /** Project the field position onto the closest segment of the measured shooting lane. */
+        /** Interpolate between nearby samples with quadratic X and linear Y corrections. */
         public static double lookupFlywheelRpm(double x, double y) {
             if (!Double.isFinite(x) || !Double.isFinite(y)) {
                 return FALLBACK_FLYWHEEL_RPM;
             }
 
-            double nearestDistanceSquared = Double.POSITIVE_INFINITY;
-            double rpm = FALLBACK_FLYWHEEL_RPM;
-            for (int i = 0; i < FLYWHEEL_LOOKUP.length - 1; i++) {
-                double[] a = FLYWHEEL_LOOKUP[i];
-                double[] b = FLYWHEEL_LOOKUP[i + 1];
-                double dx = b[0] - a[0];
-                double dy = b[1] - a[1];
-                double fraction = ((x - a[0]) * dx + (y - a[1]) * dy) / (dx * dx + dy * dy);
-                fraction = Math.max(0.0, Math.min(1.0, fraction));
-                double errorX = x - (a[0] + fraction * dx);
-                double errorY = y - (a[1] + fraction * dy);
-                double distanceSquared = errorX * errorX + errorY * errorY;
-                if (distanceSquared < nearestDistanceSquared) {
-                    nearestDistanceSquared = distanceSquared;
-                    rpm = a[2] + fraction * (b[2] - a[2]);
-                }
+            int last = FLYWHEEL_LOOKUP.length - 1;
+            double sampleX = Math.max(FLYWHEEL_LOOKUP[0][0], Math.min(x, FLYWHEEL_LOOKUP[last][0]));
+            double sampleY = Math.max(MIN_CALIBRATED_Y, Math.min(y, MAX_CALIBRATED_Y));
+
+            int upper = 1;
+            while (upper < last && sampleX > FLYWHEEL_LOOKUP[upper][0]) {
+                upper++;
             }
-            return rpm;
+
+            double[] left = FLYWHEEL_LOOKUP[upper - 1];
+            double[] right = FLYWHEEL_LOOKUP[upper];
+            double fraction = (sampleX - left[0]) / (right[0] - left[0]);
+            double referenceY = left[1] + fraction * (right[1] - left[1]);
+            double interpolatedRpm = left[2] + fraction * (right[2] - left[2]);
+
+            // This quadratic adjustment is zero at both calibration endpoints.
+            double xCorrection = RPM_PER_X_INCH_SQUARED * (sampleX - left[0]) * (sampleX - right[0]);
+            double yCorrection = RPM_PER_Y_INCH * (sampleY - referenceY);
+            return interpolatedRpm + xCorrection + yCorrection;
         }
     }
 
     public class transfer {
         public static final String MOTOR_NAME = "transfer";
-        public static final double CURRENT_ALERT_AMPS = 8.0;
-        public static final double NEUTRAL_POWER = -0.5;
+        public static final double CURRENT_ALERT_AMPS = 4.3;
+        public static final double NEUTRAL_POWER = -0.2;
         public static final double INTAKE_POWER = -1.0;
         public static final double REJECT_POWER = 1.0;
         public static final double SHOOT_POWER = -0.8;

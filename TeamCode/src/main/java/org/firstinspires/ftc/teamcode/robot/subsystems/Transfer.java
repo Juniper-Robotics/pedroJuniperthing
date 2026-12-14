@@ -24,6 +24,8 @@ public class Transfer extends Subsystem {
     private TransferMotor motor;
 
     private boolean startBool;
+    private double currentAmps;
+    private boolean overCurrent;
     private BooleanSupplier requestPTO = () -> false;
     private BooleanSupplier requestShoot = () -> false;
     private BooleanSupplier requestReject = () -> false;
@@ -76,9 +78,9 @@ public class Transfer extends Subsystem {
         neutral.addTransition(new Transition(() -> requestPTO.getAsBoolean(), prep));
         neutral.addTransition(new Transition(() -> requestReject.getAsBoolean(), reject));
         neutral.addTransition(new Transition(
-                () -> requestIntake.getAsBoolean() && !motor.aboveCurrentAlert(), intaking));
+                () -> requestIntake.getAsBoolean() && !overCurrent, intaking));
         intaking.addTransition(new Transition(
-                () -> !requestIntake.getAsBoolean() || motor.aboveCurrentAlert(), neutral));
+                () -> !requestIntake.getAsBoolean() || overCurrent, neutral));
         reject.addTransition(new Transition(() -> !requestReject.getAsBoolean(), neutral));
         prep.addTransition(new Transition(() -> requestShoot.getAsBoolean(), shooting));
         prep.addTransition(new Transition(() -> !requestPTO.getAsBoolean(), neutral));
@@ -119,8 +121,19 @@ public class Transfer extends Subsystem {
         requestIntake = request;
     }
 
+    /** Read once before the robot and transfer state machines make their decisions. */
+    public void sampleCurrent() {
+        currentAmps = motor.getCurrentAmps();
+        overCurrent = currentAmps > RobotConstants.transfer.CURRENT_ALERT_AMPS
+                || motor.aboveCurrentAlert();
+    }
+
     public double getCurrentAmps() {
-        return motor.getCurrentAmps();
+        return currentAmps;
+    }
+
+    public boolean isOverCurrent() {
+        return overCurrent;
     }
 
     public String currentState() {

@@ -55,10 +55,10 @@ public class three_tip extends OpMode {
                 new RouteStep("Collect second flower", paths.intakesecondflower(), Collection.FLOWER, false),
                 new RouteStep("Back out and score second flower", paths.reversesecondflower(), Collection.OFF, true),
                 new RouteStep("Push partner preload", paths.partnerpreloadpush(), Collection.OFF, false),
-                new RouteStep("Return to first side and score", paths.firstside(), Collection.OFF, true),
+               /* new RouteStep("Return to first side and score", paths.firstside(), Collection.OFF, true),
                 new RouteStep("Collect from garden", paths.garden(), Collection.INTAKE, false),
                 new RouteStep("Return from garden and score", paths.gardenshoot(), Collection.OFF, true),
-                new RouteStep("Park", paths.park(), Collection.OFF, false)
+                new RouteStep("Park", paths.park(), Collection.OFF, false)*/
         };
         telemetry.addLine("Ready for Three Tip. Aim target: tipped hive.");
         telemetry.update();
@@ -194,7 +194,7 @@ class ThreeTipPaths {
     private final PoseFactory poseFactory = PoseFactory.degrees();
 
     private final Pose start = poseFactory.of(56.8511, 8, 90);
-    private final Pose firstflower = poseFactory.of(25.1672, 47.4051, 180);
+    private final Pose firstflower = poseFactory.of(35.1672, 47.4051, 180);
     private final Pose firstflowerControl1 = poseFactory.of(57.0531, 45.2821, 0);
     private final Pose firstflowerintakeStart = poseFactory.of(16.1672, 47.4051, 180);
     private final Pose firstflowerintake = poseFactory.of(7.4083, 46.9793, 180);
@@ -250,7 +250,7 @@ class ThreeTipPaths {
         return Paths.curve(reversesecondflower, partnerpreloadpushControl1, partnerpreloadpush).heading(Interpolator.piecewise().until(0.3204, Interpolator.linear(partnerpreloadpushSegment1Start, partnerpreloadpushSegment1End)).until(1, Interpolator.tangent));
     }
 
-    public Path firstside() { // shoot after this,
+   /* public Path firstside() { // shoot after this,
         return Paths.curve(firstsideStart, firstsideControl1, firstside).linear(firstsideStart, firstside);
     }
 
@@ -264,5 +264,5 @@ class ThreeTipPaths {
 
     public Path park() {
         return Paths.curve(gardenshoot, parkControl1, park).heading(Interpolator.piecewise().until(0.0951, Interpolator.linear(parkSegment1Start, parkSegment1End)).until(1, Interpolator.tangent));
-    }
+    }*/
 }

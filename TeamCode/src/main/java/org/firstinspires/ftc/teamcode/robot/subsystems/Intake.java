@@ -64,7 +64,7 @@ public class Intake extends Subsystem {
         });
         BaseState flowerTaking = new BaseState("FLOWER").setEntry(() -> {
             pivot.setState(Pivot.STATE.DOWN);
-            flower.setState(Flowertake.STATE.ENGAGED);
+            flower.setState(Flowertake.STATE.INTAKING);
             motor.setPower(RobotConstants.intake.motor.INTAKE_SPEED);
         });
         BaseState reject = new BaseState("REJECT").setEntry(() -> {
@@ -120,7 +120,7 @@ public class Intake extends Subsystem {
     }
 
     private void updateNeutralPivot() {
-        Pivot.STATE position = requestStagedPivot.getAsBoolean() ? Pivot.STATE.SHOOTING : Pivot.STATE.UP;
+        Pivot.STATE position = requestStagedPivot.getAsBoolean() ? Pivot.STATE.STAGED_UP : Pivot.STATE.UP;
         if (pivot.getState() != position) {
             pivot.setState(position);
         }
@@ -222,10 +222,11 @@ public class Intake extends Subsystem {
         return "INTAKING".equals(currentState()) || "FLOWER".equals(currentState());
     }
     public boolean isFlowerDeployed() {
-        return flower.getState() == Flowertake.STATE.ENGAGED;
+        return "FLOWER".equals(currentState());
     }
     public boolean isDisengaged() {
-        return pivot.getState() == Pivot.STATE.UP;
+        Pivot.STATE position = pivot.getState();
+        return position == Pivot.STATE.UP || position == Pivot.STATE.STAGED_UP;
     }
     public boolean isShooting() {
         return "SHOOTING".equals(currentState());

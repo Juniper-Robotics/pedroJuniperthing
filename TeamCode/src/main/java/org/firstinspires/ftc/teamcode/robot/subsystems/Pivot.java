@@ -11,6 +11,7 @@ import java.util.ArrayList;
 public class Pivot extends Feature {
     public enum STATE {
         UP(RobotConstants.intake.pivot.LEFT_UP, RobotConstants.intake.pivot.RIGHT_UP),
+        STAGED_UP(RobotConstants.intake.pivot.LEFT_UP, RobotConstants.intake.pivot.RIGHT_UP),
         DOWN(RobotConstants.intake.pivot.LEFT_DOWN, RobotConstants.intake.pivot.RIGHT_DOWN),
         INIT(RobotConstants.intake.pivot.LEFT_UP, RobotConstants.intake.pivot.RIGHT_UP),
         SHOOTING(RobotConstants.intake.pivot.LEFT_SHOOTING, RobotConstants.intake.pivot.RIGHT_SHOOTING);
