@@ -10,11 +10,8 @@ import org.firstinspires.ftc.teamcode.robot.RobotConstants.turret;
 import java.util.ArrayList;
 
 public class Turret extends Feature {
-    // Unwrap the calibrated servo positions for interpolation through the PWM seam.
-    private static final double[] QUADRANT_POSITIONS = {
-            turret.FRONT, turret.RIGHT, turret.BACK, turret.LEFT + 1.0, turret.FRONT + 1.0
-    };
 
+    private final double posPerDegree = turret.posPer90 / 90.0;
     private final Servo left;
     private final Servo right;
 
@@ -30,70 +27,51 @@ public class Turret extends Feature {
 
     @Override
     public void updateCall() {
-        // Commands are applied when a target is set.
+
     }
 
-    /** Aim clockwise from the robot's front, in degrees. */
-    public void setTargetAngle(double angle) {
-        double position = angleToPos(angle);
+    public void setTargetAngle(double degrees) {
+        double position = angleToPos(degrees);
         left.setPosition(position);
         right.setPosition(position);
     }
 
-    /** Aim at a field point using a robot heading in radians. Return the signed offset in degrees. */
-    public double aimAt(double robotX, double robotY, double heading, double goalX, double goalY) {
-        double dx = goalX - robotX;
-        double dy = goalY - robotY;
-        if (dx == 0 && dy == 0) {
-            return Math.toDegrees(Utils.angleWrap(Math.toRadians(posToAngle(getPosition()))));
-        }
+    //    public double aimAt(double robotX, double robotY, double heading, double goalX, double goalY) {
+//        double dx = goalX - robotX;
+//        double dy = goalY - robotY;
+//        if (dx == 0 && dy == 0) {
+//            return Math.toDegrees(Utils.angleWrap(Math.toRadians(posToAngle(getPosition()))));
+//        }
+//
+//        double bearing = Math.atan2(dy, dx);
+//        double clockwiseDegrees = Math.toDegrees(Utils.angleWrap(heading - bearing));
+//        setTargetAngle(clockwiseDegrees);
+//        return clockwiseDegrees;
+//    }
 
-        double bearing = Math.atan2(dy, dx);
-        double clockwiseDegrees = Math.toDegrees(Utils.angleWrap(heading - bearing));
-        setTargetAngle(clockwiseDegrees);
-        return clockwiseDegrees;
+    public void aimAt(double dx, double dy, double headingRad) {
+        double theta = Math.atan2(dy, dx);
+        double target = Math.toDegrees(Utils.angleWrap(headingRad - theta));
+        setTargetAngle(target);
     }
 
-    /** Return the commanded position. The servo provides no angle feedback here. */
     public double getPosition() {
         return left.getPosition();
     }
 
-    /** Convert a servo position to clockwise degrees in [0, 360). */
+
     public double posToAngle(double pos) {
-        if (!(pos >= 0.0 && pos <= 1.0)) {
-            throw new IllegalArgumentException("Servo position must be between 0 and 1");
-        }
-        double position = pos < turret.FRONT ? pos + 1.0 : pos;
-        int segment = 0;
-        while (segment < QUADRANT_POSITIONS.length - 2
-                && position > QUADRANT_POSITIONS[segment + 1]) {
-            segment++;
-        }
-        double start = QUADRANT_POSITIONS[segment];
-        double end = QUADRANT_POSITIONS[segment + 1];
-        return normalizeDegrees((segment + (position - start) / (end - start)) * 90.0);
+        return Double.NaN; //TODO: fix logic
     }
 
-    /** Convert clockwise degrees from the front to a servo position in [0, 1). */
-    public double angleToPos(double angle) {
-        if (!Double.isFinite(angle)) {
-            throw new IllegalArgumentException("Turret angle must be finite");
+    public double angleToPos(double degrees) {
+        // NEEDS TO DO
+        if ((degrees * posPerDegree) + turret.FRONT > 1.0) {
+            degrees -= 360;
         }
-        double quadrant = normalizeDegrees(angle) / 90.0;
-        int segment = (int) quadrant;
-        double fraction = quadrant - segment;
-        double start = QUADRANT_POSITIONS[segment];
-        double end = QUADRANT_POSITIONS[segment + 1];
-        double position = start + fraction * (end - start);
-        return position >= 1.0 ? position - 1.0 : position;
+
+        double pos = (degrees * posPerDegree) + turret.FRONT;
+        return Utils.minMaxClip(pos, 0.0, 1.0);
     }
 
-    private static double normalizeDegrees(double angle) {
-        double normalized = angle % 360.0;
-        if (normalized < 0.0) {
-            normalized += 360.0;
-        }
-        return normalized == 360.0 ? 0.0 : normalized;
-    }
 }

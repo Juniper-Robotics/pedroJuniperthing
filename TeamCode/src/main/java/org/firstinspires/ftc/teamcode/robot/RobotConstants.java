@@ -39,6 +39,7 @@ public class RobotConstants {
         public static final double RIGHT = 0.65;
         public static final double BACK = 0.91;
         public static final double LEFT = 0.14;
+        public static final double posPer90 = 0.255;
     }
 
     public static final class teleOp {
