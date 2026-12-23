@@ -54,9 +54,11 @@ public class Intake extends Subsystem {
             motor.setPower(0);
         });
         BaseState wait = new BaseState("WAITING FOR START");
+
         BaseState neutral = new BaseState("NEUTRAL")
                 .setEntry(this::neutralPosition)
                 .setDuring(this::updateNeutralPivot);
+
         BaseState intaking = new BaseState("INTAKING").setEntry(() -> {
             pivot.setState(Pivot.STATE.DOWN);
             flower.setState(Flowertake.STATE.INTAKING);

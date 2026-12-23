@@ -41,10 +41,6 @@ public class PTO extends Feature {
     public PTO(HardwareMap map) {
         super("PTO", new ArrayList<>());
 
-        RobotConstants.requireServoCalibration("PTO", STATE.ENGAGED.pos, STATE.DISENGAGED.pos);
-        if (STATE.ENGAGED.pos == STATE.DISENGAGED.pos) {
-            throw new IllegalArgumentException("Set distinct PTO positions in RobotConstants.");
-        }
         servo = map.get(Servo.class, RobotConstants.transfer.pto.SERVO);
     }
 

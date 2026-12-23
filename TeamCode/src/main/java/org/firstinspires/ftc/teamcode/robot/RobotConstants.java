@@ -1,13 +1,6 @@
 package org.firstinspires.ftc.teamcode.robot;
 
 public class RobotConstants {
-    public static void requireServoCalibration(String name, double... positions) {
-        for (double position : positions) {
-            if (!(position >= 0.0 && position <= 1.0)) {
-                throw new IllegalArgumentException("Set the " + name + " servo endpoints in RobotConstants.");
-            }
-        }
-    }
 
 
     public class intake {

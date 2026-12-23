@@ -44,8 +44,6 @@ public class Flowertake extends Feature {
     public Flowertake(HardwareMap map) {
         super("flowertake", new ArrayList<>());
 
-        RobotConstants.requireServoCalibration("flower", STATE.UP.pos, STATE.INIT.pos,
-                STATE.INTAKING.pos, STATE.ENGAGED.pos, STATE.SHOOTING.pos);
         flowertake = map.get(Servo.class, RobotConstants.intake.flower.SERVO);
     }
 

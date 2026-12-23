@@ -121,7 +121,6 @@ public class Transfer extends Subsystem {
         requestIntake = request;
     }
 
-    /** Read once before the robot and transfer state machines make their decisions. */
     public void sampleCurrent() {
         currentAmps = motor.getCurrentAmps();
         overCurrent = currentAmps > RobotConstants.transfer.CURRENT_ALERT_AMPS

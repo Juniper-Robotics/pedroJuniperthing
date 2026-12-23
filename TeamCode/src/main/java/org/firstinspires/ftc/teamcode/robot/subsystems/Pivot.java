@@ -44,9 +44,6 @@ public class Pivot extends Feature {
     public Pivot (HardwareMap map) {
         super("pivot", new ArrayList<>());
 
-        RobotConstants.requireServoCalibration("pivot", STATE.UP.leftPosition, STATE.UP.rightPosition,
-                STATE.DOWN.leftPosition, STATE.DOWN.rightPosition,
-                STATE.SHOOTING.leftPosition, STATE.SHOOTING.rightPosition);
         left = map.get(Servo.class, RobotConstants.intake.pivot.LEFT_SERVO);
         right = map.get(Servo.class, RobotConstants.intake.pivot.RIGHT_SERVO);
     }
