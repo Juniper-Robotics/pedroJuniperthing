@@ -58,7 +58,7 @@ public class RobotConstants {
         public static final double OPEN = 0.08;
     }
 
-    public static final class shooting {
+    public static final class shooting { //TODO: this whole mess
         public static final String FLYWHEEL_MOTOR = "shooter";
         public static final double FALLBACK_FLYWHEEL_RPM = 3000.0;
         public static final double CORNER_SHOT_RPM_BOOST = 150.0;

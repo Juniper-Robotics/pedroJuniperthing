@@ -88,7 +88,7 @@ public class Shooter extends Subsystem {
         super.update();
     }
 
-    private double calculateTargetRpm() {
+    private double calculateTargetRpm() { //TODO: this whole mess
         if (robotPose == null || goalPose == null) {
             return shooting.FALLBACK_FLYWHEEL_RPM;
         }
@@ -115,7 +115,9 @@ public class Shooter extends Subsystem {
     protected void updateCall() {
         if (track && robotPose != null && goalPose != null
                 && (!teleOpMode || isOnTrackingSide(robotPose.y(), goalPose.y()))) {
-            turret.aimAt(robotPose.x(), robotPose.y(), robotPose.heading(), goalPose.x(), goalPose.y());
+            double dx = goalPose.x() - robotPose.x();
+            double dy = goalPose.y() - robotPose.y();
+            turret.aimAt(dx, dy, robotPose.heading());
         }
     }
 
