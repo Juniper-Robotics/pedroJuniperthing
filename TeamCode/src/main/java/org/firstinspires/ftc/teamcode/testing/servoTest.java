@@ -11,6 +11,8 @@ public class servoTest extends LinearOpMode {
     private Servo servo;
     private Servo servo1;
 
+    private boolean inverse;
+
     @Override
     public void runOpMode () {
         servo = hardwareMap.get(Servo.class, "servo");
@@ -18,6 +20,7 @@ public class servoTest extends LinearOpMode {
 
         servo.setPosition(0.5);
         servo1.setPosition(.5);
+        inverse = false;
 
         double target = 0;
 
@@ -36,22 +39,28 @@ public class servoTest extends LinearOpMode {
                 target -= 0.01;
             }
 
+            if (gamepad1.triangleWasPressed()) {
+                inverse = !inverse;
+            }
+
             target = Utils.minMaxClip(target, 0, 1);
 
             if (gamepad1.circleWasPressed()) {
                 servo.setPosition(target);
-                servo1.setPosition(target);
+                servo1.setPosition(inverse ? 1-target : target);
             }
 
             telemetry.addLine("Functions & Instructions");
             telemetry.addLine("Names:");
             telemetry.addLine(" Servo: servo");
             telemetry.addLine("Functions:");
-            telemetry.addLine(" servo: dpadUp = target + .05; dpadDown = target - .05");
-            telemetry.addLine(" servo(pt2): dpadLeft = target + .01; dpadRight = target - .01");
-            telemetry.addLine(" servp(pt3): circleWasPressed = Set to Target Variable Position");
+            telemetry.addLine(" servo:\n dpadUp = target + .05; dpadDown = target - .05");
+            telemetry.addLine(" dpadLeft = target + .01; dpadRight = target - .01");
+            telemetry.addLine(" circle = Set to Target Variable Position");
+            telemetry.addLine(" triangle = invert second servo direction");
             telemetry.addLine("");
             telemetry.addData("target: ", target);
+            telemetry.addData("inversed state: ", inverse);
             telemetry.addData("current servo pos: ", servo.getPosition());
             telemetry.update();
         }
