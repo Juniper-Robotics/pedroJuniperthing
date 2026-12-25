@@ -12,6 +12,7 @@ public class servoTest extends LinearOpMode {
     private Servo servo1;
 
     private boolean inverse;
+    private double offset;
 
     @Override
     public void runOpMode () {
@@ -21,6 +22,7 @@ public class servoTest extends LinearOpMode {
         servo.setPosition(0.5);
         servo1.setPosition(.5);
         inverse = false;
+        offset = 0;
 
         double target = 0;
 
@@ -39,6 +41,16 @@ public class servoTest extends LinearOpMode {
                 target -= 0.01;
             }
 
+            if (gamepad2.dpadUpWasPressed()) {
+                offset += 0.05;
+            } else if (gamepad2.dpadRightWasPressed()) {
+                offset += 0.01;
+            } else if (gamepad2.dpadDownWasPressed()) {
+                offset -= 0.05;
+            } else if (gamepad2.dpadLeftWasPressed()) {
+                offset -= 0.01;
+            }
+
             if (gamepad1.triangleWasPressed()) {
                 inverse = !inverse;
             }
@@ -47,7 +59,7 @@ public class servoTest extends LinearOpMode {
 
             if (gamepad1.circleWasPressed()) {
                 servo.setPosition(target);
-                servo1.setPosition(inverse ? 1-target : target);
+                servo1.setPosition((inverse ? 1-target : target) + offset);
             }
 
             telemetry.addLine("Functions & Instructions");
@@ -58,8 +70,12 @@ public class servoTest extends LinearOpMode {
             telemetry.addLine(" dpadLeft = target + .01; dpadRight = target - .01");
             telemetry.addLine(" circle = Set to Target Variable Position");
             telemetry.addLine(" triangle = invert second servo direction");
+            telemetry.addLine("GAMEPAD 2");
+            telemetry.addLine(" offset:\n dpadUp += .05; dpadDown -= .05");
+            telemetry.addLine(" dpadLeft += .01; dpadRight -= .01");
             telemetry.addLine("");
             telemetry.addData("target: ", target);
+            telemetry.addData("offset: ", offset);
             telemetry.addData("inversed state: ", inverse);
             telemetry.addData("current servo pos: ", servo.getPosition());
             telemetry.update();

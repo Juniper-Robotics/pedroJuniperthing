@@ -184,32 +184,3 @@ public class Transfer extends Subsystem {
     }
 }
 
-class TransferMotor extends Feature {
-    private final nMotor m;
-
-    public TransferMotor (HardwareMap map) {
-        super("transfer motor", new ArrayList<>());
-
-        m = new nMotor(RobotConstants.transfer.MOTOR_NAME, map);
-        m.setCurrentUnit(CurrentUnit.AMPS);
-        m.setCurrentAlert(RobotConstants.transfer.CURRENT_ALERT_AMPS);
-        hw.add(m);
-    }
-
-    @Override
-    protected void updateCall() {
-
-    }
-
-    public void setPower(double n) {
-        m.setPower(Utils.minMaxClip(n, -1, 1));
-    }
-
-    public double getCurrentAmps() {
-        return m.getCurrent();
-    }
-
-    public boolean aboveCurrentAlert() {
-        return m.aboveCurrentAlert();
-    }
-}

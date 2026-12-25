@@ -115,12 +115,12 @@ public class Intake extends Subsystem {
 
     private void prepareForShot() {
         motor.setPower(0);
-        pivot.setState(Pivot.STATE.SHOOTING);
+//        pivot.setState(Pivot.STATE.SHOOTING);
         flower.setState(Flowertake.STATE.SHOOTING);
     }
 
     private void updateNeutralPivot() {
-        Pivot.STATE position = requestStagedPivot.getAsBoolean() ? Pivot.STATE.STAGED_UP : Pivot.STATE.UP;
+        Pivot.STATE position = Pivot.STATE.UP;
         if (pivot.getState() != position) {
             pivot.setState(position);
         }
@@ -226,7 +226,7 @@ public class Intake extends Subsystem {
     }
     public boolean isDisengaged() {
         Pivot.STATE position = pivot.getState();
-        return position == Pivot.STATE.UP || position == Pivot.STATE.STAGED_UP;
+        return position == Pivot.STATE.UP ;
     }
     public boolean isShooting() {
         return "SHOOTING".equals(currentState());
@@ -234,26 +234,3 @@ public class Intake extends Subsystem {
 }
 
 
-class IntakeMotor extends Feature {
-
-    private final nMotor m;
-    public IntakeMotor (HardwareMap map) {
-        super("intake motor", new ArrayList<>());
-
-        m = new nMotor(RobotConstants.intake.motor.NAME, map);
-        hw.add(m);
-    }
-
-    @Override
-    protected void updateCall() {
-
-    }
-
-    public void setPower(double n) {
-        m.setPower(Utils.minMaxClip(n, -1, 1));
-    }
-
-    public double getPower() {
-        return m.getPower();
-    }
-}
