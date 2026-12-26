@@ -2,6 +2,7 @@ package org.firstinspires.ftc.teamcode.robot;
 
 public class RobotConstants {
 
+    public static final double SHOOTING_MS = 350;
 
     public class intake {
         public class pivot {
@@ -9,6 +10,8 @@ public class RobotConstants {
             public static final String RIGHT_SERVO = "p1";
             public static final double LEFT_UP = .11;
             public static final double RIGHT_UP = .89;
+            public static final double LEFT_IN = 0.44;
+            public static final double RIGHT_IN = 0.58;
             public static final double LEFT_DOWN = .45;
             public static final double RIGHT_DOWN = .55;
             public static final double LEFT_SHOOTING = .29;
@@ -28,7 +31,9 @@ public class RobotConstants {
         public class motor {
             public static final String NAME = "in";
             public static final double INTAKE_SPEED = 1.0;
+            public static final double REVERSE_SPEED = -1.0;
             public static final double SHOOTING_SPEED = 0.8;
+            public static final double STALL_ALERT = 8.0;
         }
     }
 

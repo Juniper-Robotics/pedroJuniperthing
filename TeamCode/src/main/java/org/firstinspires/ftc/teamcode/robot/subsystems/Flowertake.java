@@ -12,9 +12,7 @@ public class Flowertake extends Feature {
     public enum STATE {
         UP(RobotConstants.intake.flower.UP, "UP"),
         INIT(RobotConstants.intake.flower.INIT, "INIT"),
-        INTAKING(RobotConstants.intake.flower.INTAKING, "INTAKING"),
-        ENGAGED(RobotConstants.intake.flower.ENGAGED, "ENGAGED"),
-        SHOOTING(RobotConstants.intake.flower.SHOOTING, "SHOOTING");
+        DOWN(RobotConstants.intake.flower.INTAKING, "DOWN");
 
         private final double pos;
         private final String name;
