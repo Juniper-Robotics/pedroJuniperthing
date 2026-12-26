@@ -102,6 +102,10 @@ public class Intake extends Subsystem {
                 .setMinTimeMS((long) RobotConstants.SHOOTING_MS)
                 .setMaxTimeMS((long) RobotConstants.SHOOTING_MS);
 
+        //TRANSITIONS
+        //TODO: implement stall detection intake
+
+
         Supplier<State> flowerIsActive = () -> {
             if (requestFlower.getAsBoolean()) return flowertake;
             return intaking;
