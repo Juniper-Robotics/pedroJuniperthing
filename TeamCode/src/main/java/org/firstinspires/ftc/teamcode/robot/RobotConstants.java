@@ -16,7 +16,7 @@ public class RobotConstants {
             public static final String RIGHT_SERVO = "p2";
             public static final double LEFT_UP = 0.7;
             public static final double RIGHT_UP = (1 - LEFT_UP) + 0.02;
-            public static final double LEFT_IN = .43;
+            public static final double LEFT_IN = .44;
             public static final double RIGHT_IN = (1 - LEFT_IN) + 0.02;
             public static final double LEFT_DOWN = .4;
             public static final double RIGHT_DOWN = (1 - LEFT_DOWN) + 0.02;
