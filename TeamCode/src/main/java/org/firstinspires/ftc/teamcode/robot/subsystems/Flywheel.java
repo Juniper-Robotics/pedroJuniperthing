@@ -38,21 +38,9 @@ public class Flywheel extends Feature {
 
         motor.setPower(power);
     }
-    //TODO: clean up
-
-    public void stop() {
-        targetVelocity = 0;
-        power = 0;
-        motor.setPower(0);
-        motor.update();
-    }
 
     public void setTarget(double targetVelocity) {
-        if (targetVelocity == 0 && this.targetVelocity > 0) {
-            stop();
-        } else {
-            this.targetVelocity = targetVelocity;
-        }
+        this.targetVelocity = targetVelocity;
     }
 
     public boolean atVelocity(double targetVelocity, double tol) {
