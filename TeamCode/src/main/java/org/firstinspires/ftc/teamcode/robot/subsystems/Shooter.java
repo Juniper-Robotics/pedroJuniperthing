@@ -88,7 +88,7 @@ public class Shooter extends Subsystem {
         super.update();
     }
 
-    private double calculateTargetRpm() { //TODO: this whole mess
+    private double calculateTargetRpm() { //TODO: this whole slop
         if (robotPose == null || goalPose == null) {
             return shooting.FALLBACK_FLYWHEEL_RPM;
         }

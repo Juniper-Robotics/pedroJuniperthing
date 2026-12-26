@@ -38,6 +38,7 @@ public class Flywheel extends Feature {
 
         motor.setPower(power);
     }
+    //TODO: clean up
 
     public void stop() {
         targetVelocity = 0;
