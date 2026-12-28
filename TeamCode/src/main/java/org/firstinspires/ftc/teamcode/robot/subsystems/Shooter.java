@@ -89,26 +89,7 @@ public class Shooter extends Subsystem {
     }
 
     private double calculateTargetRpm() { //TODO: this whole slop
-        if (robotPose == null || goalPose == null) {
-            return shooting.FALLBACK_FLYWHEEL_RPM;
-        }
-
-        // Driver trim moves the turret aim point, while RPM uses the calibrated physical goal.
-        double sampleX = robotPose.x();
-        double sampleY = robotPose.y();
-        if (tippedHive) {
-            sampleX += shooting.FIRST_GOAL_X - shooting.TIPPED_HIVE_X;
-            sampleY += shooting.FIRST_GOAL_Y - shooting.TIPPED_HIVE_Y;
-        }
-        double baseRpm = shooting.lookupFlywheelRpm(sampleX, sampleY);
-        double cornerDistance = Math.hypot(robotPose.x() - teleOp.CORNER_X,
-                robotPose.y() - teleOp.CORNER_Y);
-        if (!Double.isFinite(cornerDistance)) {
-            return baseRpm;
-        }
-
-        double boostFraction = Math.max(0.0, 1.0 - cornerDistance / shooting.CORNER_SHOT_BOOST_RADIUS_IN);
-        return baseRpm + shooting.CORNER_SHOT_RPM_BOOST * boostFraction;
+        return 0.0;
     }
 
     @Override

@@ -65,62 +65,7 @@ public class RobotConstants {
 
     public static final class shooting { //TODO: this whole mess
         public static final String FLYWHEEL_MOTOR = "shooter";
-        public static final double FALLBACK_FLYWHEEL_RPM = 3000.0;
-        public static final double CORNER_SHOT_RPM_BOOST = 150.0;
-        public static final double CORNER_SHOT_BOOST_RADIUS_IN = 12.0;
-        // Field X, field Y, and commanded RPM along the measured shooting lane.
-        private static final double[][] FLYWHEEL_LOOKUP = {
-                {39.49, 2.68, 3200.0},
-                {52.32, 4.65, 3050.0},
-                {61.42, 5.87, 3000.0},
-                {72.87, 6.69, 3000.0},
-                {84.29, 7.48, 3000.0},
-                {96.46, 13.58, 3000.0},
-                {112.24, 7.64, 3100.0},
-                {121.89, 7.80, 3200.0}
-        };
-        // Least-squares curvature and Y slope from the eight calibration samples.
-        private static final double RPM_PER_X_INCH_SQUARED = 0.12082889;
-        private static final double RPM_PER_Y_INCH = -2.51121618;
-        private static final double MIN_CALIBRATED_Y = 2.68;
-        private static final double MAX_CALIBRATED_Y = 13.58;
 
-        public static final double FLYWHEEL_GEAR_RATIO = 29.0 / 45.0;
-        public static final long PREP_MS = 500;
-        public static final long BLOCKER_OPEN_DELAY_MS = 100;
-        public static final long SHOOT_MS = 750;
-        public static final double FIRST_GOAL_X = 57.03;
-        public static final double FIRST_GOAL_Y = 54.20;
-        public static final double TIPPED_HIVE_X = 57.71;
-        public static final double TIPPED_HIVE_Y = 86.33;
-        public static final double OFFSET_STEP = 0.5;
-
-        /** Interpolate between nearby samples with quadratic X and linear Y corrections. */
-        public static double lookupFlywheelRpm(double x, double y) {
-            if (!Double.isFinite(x) || !Double.isFinite(y)) {
-                return FALLBACK_FLYWHEEL_RPM;
-            }
-
-            int last = FLYWHEEL_LOOKUP.length - 1;
-            double sampleX = Math.max(FLYWHEEL_LOOKUP[0][0], Math.min(x, FLYWHEEL_LOOKUP[last][0]));
-            double sampleY = Math.max(MIN_CALIBRATED_Y, Math.min(y, MAX_CALIBRATED_Y));
-
-            int upper = 1;
-            while (upper < last && sampleX > FLYWHEEL_LOOKUP[upper][0]) {
-                upper++;
-            }
-
-            double[] left = FLYWHEEL_LOOKUP[upper - 1];
-            double[] right = FLYWHEEL_LOOKUP[upper];
-            double fraction = (sampleX - left[0]) / (right[0] - left[0]);
-            double referenceY = left[1] + fraction * (right[1] - left[1]);
-            double interpolatedRpm = left[2] + fraction * (right[2] - left[2]);
-
-            // This quadratic adjustment is zero at both calibration endpoints.
-            double xCorrection = RPM_PER_X_INCH_SQUARED * (sampleX - left[0]) * (sampleX - right[0]);
-            double yCorrection = RPM_PER_Y_INCH * (sampleY - referenceY);
-            return interpolatedRpm + xCorrection + yCorrection;
-        }
     }
 
     public class transfer {
