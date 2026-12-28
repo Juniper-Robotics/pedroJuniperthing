@@ -73,7 +73,16 @@ public class StateMachine {
     public String currentState() {
         return cur.getName();
     }
-
+    public boolean isCurrentState(State s) {
+        return s.getName().equalsIgnoreCase(currentState());
+    }
+    public boolean isCurrentState(State... s) {
+        for (State i : s) {
+            if (i.getName().equalsIgnoreCase(cur.getName()))
+                return true;
+        }
+        return false;
+    }
     public boolean isFinished() {
         return !isOn;
     }
