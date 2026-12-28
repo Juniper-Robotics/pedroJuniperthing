@@ -124,6 +124,7 @@ public class Intake extends Subsystem {
         intaking.addTransition(new Transition(isFull, full));
         intaking.addTransition(new Transition(requestFlower, flowertake));
         intaking.addTransition(new Transition(requestUp, up));
+        intaking.addTransition(prepShot);
 
         flowertake.addTransition(new Transition(() -> !requestFlower.getAsBoolean(), intaking));
         flowertake.addTransition(new Transition(isFull, full));
@@ -136,6 +137,7 @@ public class Intake extends Subsystem {
         full.addTransition(new Transition(requestUp, up));
         full.addTransition(prepShot);
 
+        prep.addTransition(new Transition(() -> !requestPTO.getAsBoolean(), fullTransfer));
         prep.addTransition(new Transition(requestShoot, shooting));
         shooting.addTransition(new Transition(() -> !requestShoot.getAsBoolean(), flowerIsActive));
 

@@ -2,19 +2,17 @@ package org.firstinspires.ftc.teamcode.robot.subsystems;
 
 import com.qualcomm.robotcore.hardware.HardwareMap;
 
-import org.firstinspires.ftc.robotcore.external.navigation.CurrentUnit;
 import org.firstinspires.ftc.teamcode.juniperlib.statemachine.BaseState;
+import org.firstinspires.ftc.teamcode.juniperlib.statemachine.State;
 import org.firstinspires.ftc.teamcode.juniperlib.statemachine.StateMachine;
 import org.firstinspires.ftc.teamcode.juniperlib.statemachine.Transition;
-import org.firstinspires.ftc.teamcode.juniperlib.templates.Feature;
 import org.firstinspires.ftc.teamcode.juniperlib.templates.Subsystem;
-import org.firstinspires.ftc.teamcode.juniperlib.util.Utils;
-import org.firstinspires.ftc.teamcode.juniperlib.wrappers.nMotor;
 
 import org.firstinspires.ftc.teamcode.robot.RobotConstants;
 
 import java.util.ArrayList;
 import java.util.function.BooleanSupplier;
+import java.util.function.Supplier;
 
 public class Transfer extends Subsystem {
 
@@ -23,13 +21,8 @@ public class Transfer extends Subsystem {
     private PTO pto;
     private TransferMotor motor;
 
-    private boolean startBool;
-    private double currentAmps;
-    private boolean overCurrent;
-    private BooleanSupplier requestPTO = () -> false;
-    private BooleanSupplier requestShoot = () -> false;
-    private BooleanSupplier requestReject = () -> false;
-    private BooleanSupplier requestIntake = () -> false;
+    private boolean startBool, isTele;
+    private BooleanSupplier requestFull, requestReject, requestShoot, requestPTO;
     public Transfer (HardwareMap map) {
         super("transfer", new ArrayList<>());
 
@@ -40,6 +33,11 @@ public class Transfer extends Subsystem {
         features.add(motor);
         startBool = false;
 
+        requestFull = () -> false;
+        requestReject = () -> false;
+        requestPTO = () -> false;
+        requestShoot = () -> false;
+
         state = createStates();
     }
 
@@ -48,93 +46,79 @@ public class Transfer extends Subsystem {
     private StateMachine createStates() {
         StateMachine states = new StateMachine();
 
-        BaseState init = new BaseState("INIT").setEntry(() -> {
-            motor.setPower(0);
-            pto.setState(PTO.STATE.DISENGAGED);
-        });
-        BaseState wait = new BaseState("WAITING FOR START");
-        BaseState neutral = new BaseState("NEUTRAL").setEntry(() -> {
-            pto.setState(PTO.STATE.DISENGAGED);
-            motor.setPower(RobotConstants.transfer.NEUTRAL_POWER);
-        });
-        BaseState intaking = new BaseState("INTAKING").setEntry(() -> {
-            pto.setState(PTO.STATE.DISENGAGED);
-            motor.setPower(RobotConstants.transfer.INTAKE_POWER);
-        });
+        BaseState init = new BaseState("INIT")
+                .setEntry(() -> {
+                    motor.setPower(0);
+                    pto.setState(PTO.STATE.DISENGAGED);
+                });
+        BaseState intaking = new BaseState("INTAKING")
+                .setEntry(() -> {
+                    pto.setState(PTO.STATE.DISENGAGED);
+                    motor.setPower(RobotConstants.transfer.INTAKE_POWER);
+                });
+        BaseState neutral = new BaseState("NEUTRAL")
+                .setEntry(() -> {
+                    pto.setState(PTO.STATE.DISENGAGED);
+                    motor.setPower(RobotConstants.transfer.NEUTRAL_POWER);
+                });
         BaseState reject = new BaseState("REJECT")
                 .setEntry(() -> motor.setPower(RobotConstants.transfer.REJECT_POWER));
-        BaseState prep = new BaseState("ENGAGE PTO").setEntry(() -> {
-            motor.setPower(0);
-            motor.update();
-            pto.setState(PTO.STATE.ENGAGED);
-        });
+        BaseState prep = new BaseState("ENGAGE PTO")
+                .setEntry(() -> {
+                    motor.setPower(0);
+                    pto.setState(PTO.STATE.ENGAGED);
+                });
         BaseState shooting = new BaseState("SHOOTING")
                 .setEntry(() -> motor.setPower(RobotConstants.transfer.SHOOT_POWER))
                 .setExit(() -> {
                     motor.setPower(0);
-                    motor.update();
+                    pto.setState(PTO.STATE.DISENGAGED);
                 });
 
-        init.addTransition(new Transition(() -> startBool, neutral));
-        wait.addTransition(new Transition(() -> startBool, neutral));
-        neutral.addTransition(new Transition(() -> requestPTO.getAsBoolean(), prep));
-        neutral.addTransition(new Transition(() -> requestReject.getAsBoolean(), reject));
-        neutral.addTransition(new Transition(
-                () -> requestIntake.getAsBoolean() && !overCurrent, intaking));
-        intaking.addTransition(new Transition(
-                () -> !requestIntake.getAsBoolean() || overCurrent, neutral));
-        reject.addTransition(new Transition(() -> !requestReject.getAsBoolean(), neutral));
-        prep.addTransition(new Transition(() -> requestShoot.getAsBoolean(), shooting));
-        prep.addTransition(new Transition(() -> !requestPTO.getAsBoolean(), neutral));
-        shooting.addTransition(new Transition(() -> !requestShoot.getAsBoolean(), neutral));
+        Supplier<State> isFull = () -> {if (requestFull.getAsBoolean()) return intaking; return neutral;};
 
-        states.addState(init, wait, neutral, intaking, reject, prep, shooting);
+        init.addTransition(new Transition(() -> startBool, () -> {
+            if (isTele) return intaking; return neutral;
+        }));
+
+        intaking.addTransition(new Transition(requestFull, neutral));
+        intaking.addTransition(new Transition(motor::aboveCurrentAlert, neutral)); //ALERT: should this be considered within robot?
+        intaking.addTransition(new Transition(requestPTO, prep));
+        intaking.addTransition(new Transition(requestReject, reject));
+
+        neutral.addTransition(new Transition(() -> !requestFull.getAsBoolean(), intaking));
+        neutral.addTransition(new Transition(requestReject, reject));
+        neutral.addTransition(new Transition(requestPTO, prep));
+        reject.addTransition(new Transition(() -> !requestReject.getAsBoolean(), isFull));
+
+        prep.addTransition(new Transition(requestShoot, shooting));
+        prep.addTransition(new Transition(() -> !requestPTO.getAsBoolean(), isFull));
+
+        shooting.addTransition(new Transition(() -> !requestShoot.getAsBoolean(), intaking));
+
+        states.addState(init, neutral, intaking, reject, prep, shooting);
         return states;
     }
 
     public void init() {
         init(false);
     }
+    public void initTele() {
+        init(true);
+    }
 
     public void init(boolean teleOp) {
-        state.start(teleOp ? 1 : 0);
+        isTele = teleOp;
+        state.start();
     }
+
     public void start() {
         startBool = true;
     }
 
-    public void stop() {
-        motor.setPower(0);
-        motor.update();
-        pto.setState(PTO.STATE.DISENGAGED);
-    }
-
-    @Override
-    public void update() {
-        state.run();
-        super.update();
-    }
-
     @Override
     protected void updateCall() {
-    }
-
-    public void bindIntake(BooleanSupplier request) {
-        requestIntake = request;
-    }
-
-    public void sampleCurrent() {
-        currentAmps = motor.getCurrentAmps();
-        overCurrent = currentAmps > RobotConstants.transfer.CURRENT_ALERT_AMPS
-                || motor.aboveCurrentAlert();
-    }
-
-    public double getCurrentAmps() {
-        return currentAmps;
-    }
-
-    public boolean isOverCurrent() {
-        return overCurrent;
+        state.run();
     }
 
     public String currentState() {
@@ -142,6 +126,9 @@ public class Transfer extends Subsystem {
     }
 
     // FLAGS
+    public void bindFull(BooleanSupplier f) {
+        requestFull = f;
+    }
     public void bindPTO(BooleanSupplier f) {
         requestPTO = f;
     }
@@ -173,10 +160,15 @@ public class Transfer extends Subsystem {
     }
 
     // STATE FLAGS
+    public boolean isStallDetected() {
+        return motor.aboveCurrentAlert();
+    }
+    public boolean isFull() {
+        return currentState().equals("NEUTRAL");
+    }
     public boolean isPTODisengaged() {
         return pto.getState() == PTO.STATE.DISENGAGED;
     }
-
     public boolean isPTOEngaged() {
         return pto.getState() == PTO.STATE.ENGAGED;
     }
