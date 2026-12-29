@@ -9,7 +9,7 @@ import java.util.List;
 public class Double_InterpLUT implements InterpLUT<coord, Double> {
 
     private ArrayList<Point<coord, Double>> values;
-    private Linear_InterpLUT low_y, high_y;
+    private Spline_InterpLUT low_y, high_y;
     private double bottom = 0.0, top = 0.0;
     private boolean built = false;
 
@@ -31,8 +31,8 @@ public class Double_InterpLUT implements InterpLUT<coord, Double> {
 
         if (y1 == null) throw new IllegalArgumentException("yo so the values should be more than 0.03 apart");
 
-        low_y = new Linear_InterpLUT();
-        high_y = new Linear_InterpLUT();
+        low_y = new Spline_InterpLUT();
+        high_y = new Spline_InterpLUT();
         boolean y0Lower = y0 < y1;
 
         for (Point<coord, Double> point : values) {
