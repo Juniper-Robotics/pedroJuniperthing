@@ -17,11 +17,11 @@ public class DATA {
         this.hood = 0;
     }
 
-    public shooterPair xRPM() {
-        return new shooterPair(x, rpm);
+    public coord xRPM() {
+        return new coord(x, rpm);
     }
-    public shooterPair yRPM() {
-        return new shooterPair(y, rpm);
+    public coord yRPM() {
+        return new coord(y, rpm);
     }
 }
 

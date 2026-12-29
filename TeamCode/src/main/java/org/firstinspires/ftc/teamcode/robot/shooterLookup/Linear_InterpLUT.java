@@ -5,53 +5,56 @@ import org.firstinspires.ftc.teamcode.juniperlib.util.InterpLUT;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.List;
 
-public class Linear_InterpLUT implements InterpLUT<shooterPair> {
-    private ArrayList<shooterPair> values;
+public class Linear_InterpLUT implements InterpLUT<Double, Double> {
+    private ArrayList<Point<Double, Double>> values;
+
+    public Linear_InterpLUT() {
+        values = new ArrayList<>();
+    }
 
     @Override
-    public void addPoint(shooterPair point) {
+    public void addPoint(Point<Double, Double> point) {
         values.add(point);
-        values.sort(Comparator.comparing(shooterPair::getInput));
+        values.sort(Comparator.comparing(Point::getIN));
     }
 
     @Override
-    public void addPoint(shooterPair... points) {
-        for (shooterPair p : points) {
-            values.add(p);
-        }
-        values.sort(Comparator.comparing(shooterPair::getInput));
+    public void addPoint(Point<Double, Double>... points) {
+        Collections.addAll(values, points);
+        values.sort(Comparator.comparing(Point::getIN));
     }
 
     @Override
-    public double calculateValue(double in) {
+    public Double calculateValue(Double in) {
         if (!validInput(in)) return 0.0;
 
-        Comparator<shooterPair> comp = Comparator.comparing(shooterPair::getInput);
-        shooterPair temp = new shooterPair(in, 0);
+        Comparator<Point<Double, Double>> comp = Comparator.comparing(Point::getIN);
+        Point<Double, Double> temp = new Point<>(in, 0.0);
         int i = Collections.binarySearch(values, temp, comp);
 
         if (i < 0) {
-            shooterPair below = values.get(-i - 2), above = values.get(-i - 1);
+            Point<Double, Double> below = values.get(-i - 2), above = values.get(-i - 1);
 
-            double step = (in - below.getInput()) / (above.getInput() - below.getInput());
-            double delta = above.getOutput() - below.getOutput();
+            double step = (in - below.getIN()) / (above.getIN() - below.getIN());
+            double delta = above.getOUT() - below.getOUT();
 
-            return (step * delta) + below.getOutput();
+            return (step * delta) + below.getOUT();
         }
 
         //exact point
-        return values.get(i).getOutput();
+        return values.get(i).getOUT();
     }
 
     @Override
-    public boolean validInput(double in) {
-        return (in >= values.get(0).getInput())
-                && (in <= values.get(values.size() - 1).getInput());
+    public boolean validInput(Double in) {
+        return (in >= values.get(0).getIN())
+                && (in <= values.get(values.size() - 1).getIN());
     }
 
     @Override
-    public ArrayList<shooterPair> getPoints() {
+    public List<Point<Double, Double>> getPoints() {
         return values;
     }
 }

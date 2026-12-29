@@ -65,6 +65,7 @@ public class RobotConstants {
 
     public static final class shooting { //TODO: this whole mess
         public static final String FLYWHEEL_MOTOR = "shooter";
+        public static final double teeth_in = 24, teeth_out = 36;
 
     }
 
