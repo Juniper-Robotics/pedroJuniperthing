@@ -86,7 +86,7 @@ public class RobotConstants {
         private static final double MIN_CALIBRATED_Y = 2.68;
         private static final double MAX_CALIBRATED_Y = 13.58;
 
-        public static final double FLYWHEEL_GEAR_RATIO = 29.0 / 45.0;
+        public static final double FLYWHEEL_GEAR_RATIO = 24.0 / 36.0;
         public static final long PREP_MS = 500;
         public static final long BLOCKER_OPEN_DELAY_MS = 100;
         public static final long SHOOT_MS = 750;
