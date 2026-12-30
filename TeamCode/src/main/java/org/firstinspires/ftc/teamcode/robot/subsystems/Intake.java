@@ -153,6 +153,10 @@ public class Intake extends Subsystem {
         return states;
     }
 
+    public void init(boolean isAuto) {
+        this.isAuto = isAuto;
+        state.start();
+    }
 
     @Override
     protected void updateCall() {
@@ -167,7 +171,7 @@ public class Intake extends Subsystem {
 
     // FLAGS
 
-    public void bindIntake(BooleanSupplier f) {
+    public void bindFull(BooleanSupplier f) {
         isFull = f;
     }
     public void bindFlower(BooleanSupplier f) {
@@ -187,11 +191,11 @@ public class Intake extends Subsystem {
     }
 
     // MANUAL FLAGS
-    public void intakeOn() {
-        bindIntake(() -> true);
+    public void fullOn() {
+        bindFull(() -> true);
     }
-    public void intakeOff() {
-        bindIntake(() -> false);
+    public void fullOff() {
+        bindFull(() -> false);
     }
     public void flowerOn() {
         bindFlower(() -> true);

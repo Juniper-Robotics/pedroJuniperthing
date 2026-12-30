@@ -2,7 +2,7 @@ package org.firstinspires.ftc.teamcode.robot;
 
 public class RobotConstants {
 
-    public static final double SHOOTING_MS = 350;
+    public static final long SHOOTING_MS = 350;
 
     public class intake {
         public class pivot {
@@ -80,6 +80,7 @@ public class RobotConstants {
             public static final String SERVO = "pto";
             public static final double ENGAGED = .4;
             public static final double DISENGAGED = .32;
+            public static final long ENGAGE_MS = 50;
         }
     }
 }

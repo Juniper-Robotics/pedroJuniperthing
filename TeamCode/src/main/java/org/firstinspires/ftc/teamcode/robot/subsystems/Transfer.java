@@ -22,7 +22,7 @@ public class Transfer extends Subsystem {
     private TransferMotor motor;
 
     private boolean startBool, isTele;
-    private BooleanSupplier requestFull, requestReject, requestShoot, requestPTO;
+    private BooleanSupplier requestFull, requestEject, requestShoot, requestPTO;
     public Transfer (HardwareMap map) {
         super("transfer", new ArrayList<>());
 
@@ -34,7 +34,7 @@ public class Transfer extends Subsystem {
         startBool = false;
 
         requestFull = () -> false;
-        requestReject = () -> false;
+        requestEject = () -> false;
         requestPTO = () -> false;
         requestShoot = () -> false;
 
@@ -61,7 +61,7 @@ public class Transfer extends Subsystem {
                     pto.setState(PTO.STATE.DISENGAGED);
                     motor.setPower(RobotConstants.transfer.NEUTRAL_POWER);
                 });
-        BaseState reject = new BaseState("REJECT")
+        BaseState eject = new BaseState("REJECT")
                 .setEntry(() -> motor.setPower(RobotConstants.transfer.REJECT_POWER));
         BaseState prep = new BaseState("ENGAGE PTO")
                 .setEntry(() -> {
@@ -82,21 +82,22 @@ public class Transfer extends Subsystem {
         }));
 
         intaking.addTransition(new Transition(requestFull, neutral));
-        intaking.addTransition(new Transition(motor::aboveCurrentAlert, neutral)); //ALERT: should this be considered within robot?
+//        intaking.addTransition(new Transition(motor::aboveCurrentAlert, neutral)); //ALERT: should this be considered within robot?
         intaking.addTransition(new Transition(requestPTO, prep));
-        intaking.addTransition(new Transition(requestReject, reject));
+        intaking.addTransition(new Transition(requestEject, eject));
 
         neutral.addTransition(new Transition(() -> !requestFull.getAsBoolean(), intaking));
-        neutral.addTransition(new Transition(requestReject, reject));
+        neutral.addTransition(new Transition(requestEject, eject));
         neutral.addTransition(new Transition(requestPTO, prep));
-        reject.addTransition(new Transition(() -> !requestReject.getAsBoolean(), isFull));
+
+        eject.addTransition(new Transition(() -> !requestEject.getAsBoolean(), intaking));
 
         prep.addTransition(new Transition(requestShoot, shooting));
         prep.addTransition(new Transition(() -> !requestPTO.getAsBoolean(), isFull));
 
         shooting.addTransition(new Transition(() -> !requestShoot.getAsBoolean(), intaking));
 
-        states.addState(init, neutral, intaking, reject, prep, shooting);
+        states.addState(init, neutral, intaking, eject, prep, shooting);
         return states;
     }
 
@@ -135,8 +136,8 @@ public class Transfer extends Subsystem {
     public void bindShoot(BooleanSupplier f) {
         requestShoot = f;
     }
-    public void bindReject(BooleanSupplier f) {
-        requestReject = f;
+    public void bindEject(BooleanSupplier f) {
+        requestEject = f;
     }
 
     // MANUAL FLAGS
@@ -152,11 +153,11 @@ public class Transfer extends Subsystem {
     public void shootOff() {
         bindShoot(() -> false);
     }
-    public void rejectOn() {
-        bindReject(() -> true);
+    public void ejectOn() {
+        bindEject(() -> true);
     }
-    public void rejectOff() {
-        bindReject(() -> false);
+    public void ejectOff() {
+        bindEject(() -> false);
     }
 
     // STATE FLAGS

@@ -57,6 +57,8 @@ public class Shooter extends Subsystem {
         neutral = new BaseState("neutral")
                 .setEntry(() -> blocker.setState(Blocker.STATE.ENGAGED));
 
+        //TODO: prep
+
         shooting = new BaseState("shooting")
                 .setEntry(() -> blocker.setState(Blocker.STATE.DISENGAGED));
 
@@ -120,12 +122,6 @@ public class Shooter extends Subsystem {
 
     public double getTurretPosition() {
         return turret.getPosition();
-    }
-
-    public void stop() {
-        startBool = false;
-        flywheel.stop();
-        blocker.setState(Blocker.STATE.ENGAGED);
     }
 
     public String currentState() {
