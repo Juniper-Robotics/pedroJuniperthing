@@ -87,9 +87,13 @@ public class CollectingDataPoints extends LinearOpMode {
                 }
 
                 if (gamepad1.right_bumper) {
-                    blocker.setPosition(0.37);
+                    blocker.setPosition(0.4);
                 } else if (gamepad1.left_bumper) {
                     blocker.setPosition(0.08);
+                }
+
+                if (gamepad1.left_trigger > .3){
+                    shooter.setPower(1);
                 }
 
                 follower.manual(-gamepad1.left_stick_y, -gamepad1.left_stick_x, -gamepad1.right_stick_x);
