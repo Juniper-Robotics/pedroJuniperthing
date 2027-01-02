@@ -1,8 +1,11 @@
 package org.firstinspires.ftc.teamcode.robot;
 
+import com.pedropathing.math.Pose;
+
 public class RobotConstants {
 
     public static final long SHOOTING_MS = 350;
+    public static final Pose notTipped = new Pose(0, 0), isTipped = new Pose(0,0);//TODO: fill
 
     public class intake {
         public class pivot {

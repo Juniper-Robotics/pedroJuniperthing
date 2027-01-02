@@ -26,7 +26,6 @@ public class Shooter extends Subsystem {
     private boolean startBool, track;
     private boolean teleOpMode;
     private BooleanSupplier requestShot = () -> false;
-    private boolean tippedHive;
     public Shooter (HardwareMap map) {
         super("shooter", new ArrayList<>());
 
@@ -57,8 +56,6 @@ public class Shooter extends Subsystem {
         neutral = new BaseState("neutral")
                 .setEntry(() -> blocker.setState(Blocker.STATE.ENGAGED));
 
-        //TODO: prep
-
         shooting = new BaseState("shooting")
                 .setEntry(() -> blocker.setState(Blocker.STATE.DISENGAGED));
 
@@ -83,19 +80,15 @@ public class Shooter extends Subsystem {
         startBool = true;
     }
 
-    @Override
-    public void update() {
-        state.run();
-        flywheel.setTarget(startBool ? calculateTargetRpm() : 0);
-        super.update();
-    }
-
     private double calculateTargetRpm() { //TODO: this whole slop
         return 0.0;
     }
 
     @Override
     protected void updateCall() {
+        state.run();
+        flywheel.setTarget(calculateTargetRpm());
+
         if (track && robotPose != null && goalPose != null
                 && (!teleOpMode || isOnTrackingSide(robotPose.y(), goalPose.y()))) {
             double dx = goalPose.x() - robotPose.x();
@@ -152,11 +145,6 @@ public class Shooter extends Subsystem {
     public void updatePoses(Pose r, Pose g) {
         this.robotPose = r;
         this.goalPose = g;
-    }
-
-    public void updatePoses(Pose r, Pose g, boolean tippedHive) {
-        updatePoses(r, g);
-        this.tippedHive = tippedHive;
     }
     public void updateRPose(Pose r) {
         updatePoses(r, goalPose);

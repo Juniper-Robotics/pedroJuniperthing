@@ -22,7 +22,7 @@ public class Intake extends Subsystem {
     private IntakeMotor motor;
 
     private boolean startBool, isAuto;
-    private BooleanSupplier isFull, requestFlower, requestUp, requestEject, requestPTO, requestShoot;
+    private BooleanSupplier isFull = () -> false, requestFlower = () -> false, requestUp = () -> false, requestEject = () -> false, requestPTO = () -> false, requestShoot = () -> false;
 
     public Intake (HardwareMap map) {
         super("intake", new ArrayList<>());
@@ -98,9 +98,7 @@ public class Intake extends Subsystem {
         BaseState shooting = new BaseState("SHOOTING")
                 .setEntry(() -> {
                     motor.setPower(intake.motor.SHOOTING_SPEED);
-                })
-                .setMinTimeMS((long) RobotConstants.SHOOTING_MS)
-                .setMaxTimeMS((long) RobotConstants.SHOOTING_MS);
+                });
 
         //TRANSITIONS
         //TODO: implement stall detection intake
@@ -114,31 +112,31 @@ public class Intake extends Subsystem {
             if (isFull.getAsBoolean()) return full;
             return intaking;
         };
-        Transition prepShot = new Transition(requestPTO, prep);
-        Transition forceEject = new Transition(requestEject, eject);
+        Transition prepShot = new Transition(() -> requestPTO.getAsBoolean(), prep);
+        Transition forceEject = new Transition(() -> requestEject.getAsBoolean(), eject);
 
         init.addTransition(new Transition(() -> startBool, () -> {
             if (isAuto) return full; return intaking;
         }));
 
-        intaking.addTransition(new Transition(isFull, full));
-        intaking.addTransition(new Transition(requestFlower, flowertake));
-        intaking.addTransition(new Transition(requestUp, up));
+        intaking.addTransition(new Transition(() -> isFull.getAsBoolean(), full));
+        intaking.addTransition(new Transition(() -> requestFlower.getAsBoolean(), flowertake));
+        intaking.addTransition(new Transition(() -> requestUp.getAsBoolean(), up));
         intaking.addTransition(prepShot);
 
         flowertake.addTransition(new Transition(() -> !requestFlower.getAsBoolean(), intaking));
-        flowertake.addTransition(new Transition(isFull, full));
+        flowertake.addTransition(new Transition(() -> isFull.getAsBoolean(), full));
         flowertake.addTransition(prepShot);
 
         up.addTransition(new Transition(() -> !requestUp.getAsBoolean(), fullTransfer));
         up.addTransition(prepShot);
 
         full.addTransition(new Transition(() -> !isFull.getAsBoolean(), intaking));
-        full.addTransition(new Transition(requestUp, up));
+        full.addTransition(new Transition(() -> requestUp.getAsBoolean(), up));
         full.addTransition(prepShot);
 
-        prep.addTransition(new Transition(() -> !requestPTO.getAsBoolean(), fullTransfer));
-        prep.addTransition(new Transition(requestShoot, shooting));
+//        prep.addTransition(new Transition(() -> !requestPTO.getAsBoolean(), fullTransfer)); //ALERT: fix later
+        prep.addTransition(new Transition(() -> requestShoot.getAsBoolean(), shooting));
         shooting.addTransition(new Transition(() -> !requestShoot.getAsBoolean(), flowerIsActive));
 
         intaking.addTransition(forceEject);
@@ -156,6 +154,10 @@ public class Intake extends Subsystem {
     public void init(boolean isAuto) {
         this.isAuto = isAuto;
         state.start();
+    }
+
+    public void start() {
+        startBool = true;
     }
 
     @Override
@@ -180,7 +182,7 @@ public class Intake extends Subsystem {
     public void bindUp(BooleanSupplier f) {
         requestUp = f;
     }
-    public void bindReject(BooleanSupplier f) {
+    public void bindEject(BooleanSupplier f) {
         requestEject = f;
     }
     public void bindPTO(BooleanSupplier f) {
@@ -209,11 +211,11 @@ public class Intake extends Subsystem {
     public void upOff() {
         bindUp(() -> false);
     }
-    public void rejectOn() {
-        bindReject(() -> true);
+    public void ejectOn() {
+        bindEject(() -> true);
     }
-    public void rejectOff() {
-        bindReject(() -> false);
+    public void ejectOff() {
+        bindEject(() -> false);
     }
     public void PTO_ON() {
         bindPTO(() -> true);

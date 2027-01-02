@@ -22,7 +22,7 @@ public class Transfer extends Subsystem {
     private TransferMotor motor;
 
     private boolean startBool, isTele;
-    private BooleanSupplier requestFull, requestEject, requestShoot, requestPTO;
+    private BooleanSupplier requestFull = () -> false, requestEject = () -> false, requestShoot = () -> false, requestPTO = () -> false;
     public Transfer (HardwareMap map) {
         super("transfer", new ArrayList<>());
 
@@ -75,25 +75,25 @@ public class Transfer extends Subsystem {
                     pto.setState(PTO.STATE.DISENGAGED);
                 });
 
-        Supplier<State> isFull = () -> {if (requestFull.getAsBoolean()) return intaking; return neutral;};
+        Supplier<State> isFull = () -> {if (!requestFull.getAsBoolean()) return intaking; return neutral;};
 
         init.addTransition(new Transition(() -> startBool, () -> {
             if (isTele) return intaking; return neutral;
         }));
 
-        intaking.addTransition(new Transition(requestFull, neutral));
+        intaking.addTransition(new Transition(() -> requestFull.getAsBoolean(), neutral));
 //        intaking.addTransition(new Transition(motor::aboveCurrentAlert, neutral)); //ALERT: should this be considered within robot?
-        intaking.addTransition(new Transition(requestPTO, prep));
-        intaking.addTransition(new Transition(requestEject, eject));
+        intaking.addTransition(new Transition(() -> requestPTO.getAsBoolean(), prep));
+        intaking.addTransition(new Transition(() -> requestEject.getAsBoolean(), eject));
 
         neutral.addTransition(new Transition(() -> !requestFull.getAsBoolean(), intaking));
-        neutral.addTransition(new Transition(requestEject, eject));
-        neutral.addTransition(new Transition(requestPTO, prep));
+        neutral.addTransition(new Transition(() -> requestEject.getAsBoolean(), eject));
+        neutral.addTransition(new Transition(() -> requestPTO.getAsBoolean(), prep));
 
         eject.addTransition(new Transition(() -> !requestEject.getAsBoolean(), intaking));
 
-        prep.addTransition(new Transition(requestShoot, shooting));
-        prep.addTransition(new Transition(() -> !requestPTO.getAsBoolean(), isFull));
+        prep.addTransition(new Transition(() -> requestShoot.getAsBoolean(), shooting));
+//        prep.addTransition(new Transition(() -> !requestPTO.getAsBoolean(), isFull)); //ALERT: fix later
 
         shooting.addTransition(new Transition(() -> !requestShoot.getAsBoolean(), intaking));
 

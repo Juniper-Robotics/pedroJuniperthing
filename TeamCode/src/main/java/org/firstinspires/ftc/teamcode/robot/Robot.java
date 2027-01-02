@@ -1,10 +1,13 @@
 package org.firstinspires.ftc.teamcode.robot;
 
+import com.pedropathing.follower.Follower;
+import com.pedropathing.math.Pose;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 
 import org.firstinspires.ftc.teamcode.juniperlib.statemachine.BaseState;
 import org.firstinspires.ftc.teamcode.juniperlib.statemachine.StateMachine;
 import org.firstinspires.ftc.teamcode.juniperlib.statemachine.Transition;
+import org.firstinspires.ftc.teamcode.pedro.Constants;
 import org.firstinspires.ftc.teamcode.robot.subsystems.Intake;
 import org.firstinspires.ftc.teamcode.robot.subsystems.Shooter;
 import org.firstinspires.ftc.teamcode.robot.subsystems.Transfer;
@@ -15,21 +18,25 @@ public class Robot {
     private Intake in;
     private Transfer tr;
     private Shooter sr;
+    private Follower dr;
 
     private StateMachine sm;
     private BaseState init, intaking, full, eject, prep, shooting;
 
-    private boolean startBool, isTele, flowerActive;
-    private BooleanSupplier isFull, reqEject, reqPTO, reqShoot, reqPrep = () -> (reqPTO.getAsBoolean() || reqShoot.getAsBoolean());
+    private boolean startBool, isTele, flowerActive, isHiveTipped;
+    private BooleanSupplier isFull = () -> false, reqEject = () -> false, reqPTO = () -> false, reqShoot = () -> false, flowerReq = () -> false;
+    private BooleanSupplier manualFull = () -> false, reqPrep = () -> (reqPTO.getAsBoolean() || reqShoot.getAsBoolean()), checkFull = () -> (isFull.getAsBoolean() || manualFull.getAsBoolean());
 
     public Robot (HardwareMap m, boolean isTele) {
         in = new Intake(m);
         tr = new Transfer(m);
         sr = new Shooter(m);
+        dr = Constants.create(m);
 
         this.isTele = isTele;
         this.startBool = false;
         this.flowerActive = false;
+        this.isHiveTipped = false;
 
         sm = builder();
         systemBuild();
@@ -58,21 +65,24 @@ public class Robot {
         shooting = new BaseState("SHOOTING")
                 .setMinTimeMS(RobotConstants.SHOOTING_MS);
 
+        //TODO: elaborate on transitions with subsystem requirements
+
         init.addTransition(new Transition(() -> startBool, () -> {if (isTele) return intaking; return full;}));
 
-        intaking.addTransition(new Transition(isFull, full));
-        intaking.addTransition(new Transition(reqEject, eject));
-        intaking.addTransition(new Transition(reqPrep, prep));
+        intaking.addTransition(new Transition(() -> checkFull.getAsBoolean(), full));
+        intaking.addTransition(new Transition(() -> reqEject.getAsBoolean(), eject));
+        intaking.addTransition(new Transition(() -> reqPrep.getAsBoolean(), prep));
 
-        full.addTransition(new Transition(() -> !isFull.getAsBoolean(), intaking));
-        full.addTransition(new Transition(reqEject, eject));
-        full.addTransition(new Transition(reqPrep, prep));
+        full.addTransition(new Transition(() -> !checkFull.getAsBoolean(), intaking));
+        full.addTransition(new Transition(() -> reqEject.getAsBoolean(), eject));
+        full.addTransition(new Transition(() -> reqPrep.getAsBoolean(), prep));
 
         eject.addTransition(new Transition(() -> !reqEject.getAsBoolean(), intaking));
 
-        prep.addTransition(new Transition(reqShoot, shooting));
+        prep.addTransition(new Transition(() -> reqShoot.getAsBoolean(), shooting));
         shooting.addTransition(new Transition(() -> !reqShoot.getAsBoolean(), intaking));
 
+        states.addState(init, intaking, full, eject, prep, shooting);
         return states;
     }
 
@@ -83,16 +93,72 @@ public class Robot {
         in.bindUp(() -> false); //ALERT: gamepad? stall?
 
         //eject
-        in.bindReject(reqEject);
-        tr.bindEject(reqEject);
+        in.bindEject(() -> reqEject.getAsBoolean());
+        tr.bindEject(() -> reqEject.getAsBoolean());
 
 
         isFull = tr::isStallDetected;
-        in.bindFull(isFull);
-        tr.bindFull(isFull);
+        in.bindFull(() -> checkFull.getAsBoolean());
+        tr.bindFull(() -> checkFull.getAsBoolean());
 
-        in.bindPTO(reqPrep);
-        tr.bindPTO(reqPrep);
-        sr
+        in.bindPTO(() -> sm.isCurrentState(prep));
+        tr.bindPTO(() -> sm.isCurrentState(prep));
+        sr.bindShoot(() -> reqShoot.getAsBoolean());
+
+        in.bindShoot(() -> sm.isCurrentState(shooting));
+        tr.bindShoot(() -> sm.isCurrentState(shooting));
+    }
+
+    public void init() {
+        sm.start();
+    }
+
+    public void start() {
+        startBool = true;
+        in.start();
+        tr.start();
+        sr.start();
+    }
+
+    public void update() {
+        if (flowerReq.getAsBoolean()) {
+            flowerActive = !flowerActive;
+        }
+
+        dr.update();
+        sr.updatePoses(dr.pose(), isHiveTipped ? RobotConstants.isTipped : RobotConstants.notTipped);
+
+        sm.run();
+        sr.update();
+        in.update();
+        tr.update();
+    }
+    public void drive(double fw, double lt, double rt) {
+        dr.manual(fw, lt, rt);
+    }
+
+    public void bindManualFull(BooleanSupplier f) {
+        manualFull = f;
+    }
+    public void bindEject(BooleanSupplier f) {
+        reqEject = f;
+    }
+    public void bindPrep(BooleanSupplier f) {
+        reqPTO = f;
+    }
+    public void bindShoot(BooleanSupplier f) {
+        reqShoot = f;
+    }
+    public void bindFlower(BooleanSupplier f) {
+        flowerReq = f;
+    }
+    public void toggleHive() {
+        isHiveTipped = !isHiveTipped;
+    }
+    public void setPose(Pose newPose) {
+        dr.setPose(newPose);
+    }
+    public void setPose(double x, double y, double radians) {
+        dr.setPose(new Pose(x, y, radians));
     }
 }
